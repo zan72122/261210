@@ -1,0 +1,2193 @@
+    <!DOCTYPE html>
+    <html lang="ja">
+    <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title></title>
+    <style>
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+        user-select: none;
+        -webkit-user-select: none;
+        -webkit-touch-callout: none;
+        -webkit-tap-highlight-color: transparent;
+      }
+    
+      html, body {
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: linear-gradient(180deg, #39d5ff 0%, #179be8 48%, #0e63b8 84%, #0a468c 100%);
+        touch-action: none;
+        overscroll-behavior: none;
+        position: fixed;
+        inset: 0;
+      }
+    
+      #stage {
+        position: relative;
+        width: 100vw;
+        height: 100vh;
+        height: 100dvh;
+        overflow: hidden;
+        touch-action: none;
+      }
+    
+      #bg-canvas,
+      #fx-canvas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        display: block;
+      }
+    
+      #bg-canvas {
+        z-index: 1;
+      }
+    
+      #scene {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        z-index: 2;
+        display: block;
+        overflow: visible;
+        touch-action: none;
+      }
+    
+      #fx-canvas {
+        z-index: 3;
+      }
+    </style>
+    </head>
+    <body>
+    <div id="stage">
+      <canvas id="bg-canvas"></canvas>
+    
+      <svg id="scene" viewBox="0 0 1366 1024" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="oceanGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#58e4ff"/>
+            <stop offset="28%" stop-color="#23b6f6"/>
+            <stop offset="72%" stop-color="#1176cf"/>
+            <stop offset="100%" stop-color="#0b4b96"/>
+          </linearGradient>
+    
+          <linearGradient id="sunRayGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#ffffff" stop-opacity="0.34"/>
+            <stop offset="55%" stop-color="#aef4ff" stop-opacity="0.12"/>
+            <stop offset="100%" stop-color="#58e4ff" stop-opacity="0"/>
+          </linearGradient>
+    
+          <linearGradient id="sandBackGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#ffe1a8"/>
+            <stop offset="100%" stop-color="#efb66d"/>
+          </linearGradient>
+    
+          <linearGradient id="sandFrontGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#fff0c9"/>
+            <stop offset="50%" stop-color="#ffd993"/>
+            <stop offset="100%" stop-color="#eba95e"/>
+          </linearGradient>
+    
+          <radialGradient id="octoBodyGrad" cx="38%" cy="30%" r="68%">
+            <stop offset="0%" stop-color="#ffb8cd"/>
+            <stop offset="42%" stop-color="#ff749d"/>
+            <stop offset="82%" stop-color="#f4497e"/>
+            <stop offset="100%" stop-color="#d93268"/>
+          </radialGradient>
+    
+          <radialGradient id="cheekGrad" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#ff3b7f" stop-opacity="0.72"/>
+            <stop offset="65%" stop-color="#ff6699" stop-opacity="0.32"/>
+            <stop offset="100%" stop-color="#ff6699" stop-opacity="0"/>
+          </radialGradient>
+    
+          <radialGradient id="auraGrad" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#fff5b8" stop-opacity="0.55"/>
+            <stop offset="55%" stop-color="#ff9be2" stop-opacity="0.22"/>
+            <stop offset="100%" stop-color="#70e4ff" stop-opacity="0"/>
+          </radialGradient>
+    
+          <radialGradient id="pearlGrad" cx="35%" cy="30%" r="65%">
+            <stop offset="0%" stop-color="#ffffff"/>
+            <stop offset="55%" stop-color="#ffe3f4"/>
+            <stop offset="100%" stop-color="#d8b4f8"/>
+          </radialGradient>
+    
+          <linearGradient id="rainbowArcGrad" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="#ff4d6d"/>
+            <stop offset="17%" stop-color="#ff922b"/>
+            <stop offset="34%" stop-color="#ffd43b"/>
+            <stop offset="50%" stop-color="#51cf66"/>
+            <stop offset="67%" stop-color="#22b8cf"/>
+            <stop offset="84%" stop-color="#748ffc"/>
+            <stop offset="100%" stop-color="#f06595"/>
+          </linearGradient>
+    
+          <filter id="softGlow" x="-30%" y="-30%" width="160%" height="160%">
+            <feGaussianBlur stdDeviation="8" result="blur"/>
+            <feMerge>
+              <feMergeNode in="blur"/>
+              <feMergeNode in="SourceGraphic"/>
+            </feMerge>
+          </filter>
+    
+          <g id="tentacle-gradients"></g>
+        </defs>
+    
+        <!-- Ocean background extending well outside viewBox for any aspect ratio -->
+        <g id="ocean-backdrop">
+          <rect x="-700" y="-400" width="2766" height="1824" fill="url(#oceanGrad)"/>
+          <ellipse cx="683" cy="-80" rx="860" ry="220" fill="#b8f8ff" opacity="0.35"/>
+          <g id="sunbeams"></g>
+    
+          <!-- Soft distant reef hills -->
+          <path d="M -500 940 Q -150 780 180 870 Q 480 790 790 885 Q 1120 770 1520 870 Q 1760 820 1950 940 L 1950 1350 L -500 1350 Z" fill="#105fae" opacity="0.45"/>
+          <path d="M -500 960 Q -40 830 310 905 Q 680 825 1040 905 Q 1380 820 1950 950 L 1950 1350 L -500 1350 Z" fill="#0d5099" opacity="0.38"/>
+        </g>
+    
+        <!-- Distant small fishes -->
+        <g id="fish-back-layer"></g>
+    
+        <!-- Back seabed & corals & kelp -->
+        <g id="seabed-back">
+          <path d="M -600 925 Q -120 855 310 905 Q 720 945 1090 885 Q 1460 835 1960 930 L 1960 1400 L -600 1400 Z" fill="url(#sandBackGrad)"/>
+    
+          <!-- Left coral cluster -->
+          <g transform="translate(105, 895)">
+            <path d="M -30 20 C -55 -30, -85 -45, -75 -82 C -65 -110, -32 -95, -25 -55 C -22 -95, -5 -125, 16 -118 C 38 -110, 26 -72, 12 -40 C 32 -70, 66 -82, 76 -58 C 86 -34, 52 -5, 22 22 Z" fill="#ff7aa2"/>
+            <circle cx="-62" cy="-76" r="7" fill="#ffd6e4" opacity="0.7"/>
+            <circle cx="8" cy="-98" r="8" fill="#ffd6e4" opacity="0.7"/>
+            <circle cx="56" cy="-54" r="6" fill="#ffd6e4" opacity="0.7"/>
+            <ellipse cx="-65" cy="12" rx="46" ry="30" fill="#b197fc"/>
+            <ellipse cx="-65" cy="8" rx="34" ry="20" fill="#d0bfff" opacity="0.6"/>
+          </g>
+    
+          <!-- Right coral cluster -->
+          <g transform="translate(1255, 892)">
+            <path d="M -22 25 C -52 -10, -86 -36, -72 -68 C -58 -96, -24 -70, -10 -36 C -8 -82, 8 -122, 32 -114 C 55 -105, 38 -62, 22 -30 C 46 -62, 84 -68, 92 -40 C 100 -12, 56 10, 26 26 Z" fill="#ffa94d"/>
+            <circle cx="-54" cy="-56" r="6" fill="#ffe8cc" opacity="0.75"/>
+            <circle cx="22" cy="-94" r="8" fill="#ffe8cc" opacity="0.75"/>
+            <circle cx="68" cy="-38" r="6" fill="#ffe8cc" opacity="0.75"/>
+            <ellipse cx="62" cy="16" rx="50" ry="32" fill="#63e6be"/>
+            <ellipse cx="62" cy="12" rx="36" ry="20" fill="#c3fae8" opacity="0.55"/>
+          </g>
+    
+          <!-- Swaying kelp layer -->
+          <g id="kelp-layer"></g>
+        </g>
+    
+        <!-- Rainbow Vortex Swirl (blossoms behind octopus during climax dance) -->
+        <g id="rainbow-vortex" transform="translate(683, 470)" opacity="0"></g>
+    
+        <!-- Main Octopus -->
+        <g id="octopus-anchor" transform="translate(683, 430)">
+          <g id="octopus-spin">
+            <!-- Soft glowing aura -->
+            <circle id="octo-aura" cx="0" cy="30" r="270" fill="url(#auraGrad)" opacity="0.35"/>
+    
+            <!-- Back 4 tentacles (0, 1, 6, 7) -->
+            <g id="tentacles-back"></g>
+    
+            <!-- Soft shadow beneath head -->
+            <ellipse cx="0" cy="125" rx="145" ry="36" fill="#0c4a8a" opacity="0.18"/>
+    
+            <!-- Front 4 tentacles (2, 3, 4, 5) -->
+            <g id="tentacles-front"></g>
+    
+            <!-- Inviting pulsing rings around the beckoning tentacle tip -->
+            <g id="beckon-ripples" pointer-events="none"></g>
+    
+            <!-- Octopus round head & face -->
+            <g id="octo-head">
+              <!-- Plump mochi head silhouette -->
+              <path id="head-body"
+                    d="M -168 12
+                       C -176 -96, -104 -162, 0 -162
+                       C 104 -162, 176 -96, 168 12
+                       C 164 82, 128 126, 68 134
+                       C 26 140, -26 140, -68 134
+                       C -128 126, -164 82, -168 12 Z"
+                    fill="url(#octoBodyGrad)"
+                    stroke="#d62f67"
+                    stroke-width="6"/>
+    
+              <!-- Cute little cheek puff Funnel on right -->
+              <g id="octo-funnel" transform="translate(154, 48) rotate(-18)">
+                <ellipse cx="14" cy="0" rx="22" ry="15" fill="#ff6b98" stroke="#d62f67" stroke-width="4.5"/>
+                <ellipse cx="26" cy="0" rx="7" ry="10" fill="#c2255c"/>
+              </g>
+    
+              <!-- Glossy head highlights -->
+              <ellipse cx="-74" cy="-94" rx="44" ry="22" transform="rotate(-26 -74 -94)" fill="#ffffff" opacity="0.46"/>
+              <circle cx="-116" cy="-56" r="10" fill="#ffffff" opacity="0.42"/>
+    
+              <!-- Cute tropical flower accessory -->
+              <g id="head-flower" transform="translate(98, -124) rotate(16)">
+                <circle cx="0" cy="-22" r="17" fill="#fff3bf" stroke="#fcc419" stroke-width="3"/>
+                <circle cx="21" cy="-7" r="17" fill="#fff3bf" stroke="#fcc419" stroke-width="3"/>
+                <circle cx="13" cy="18" r="17" fill="#fff3bf" stroke="#fcc419" stroke-width="3"/>
+                <circle cx="-13" cy="18" r="17" fill="#fff3bf" stroke="#fcc419" stroke-width="3"/>
+                <circle cx="-21" cy="-7" r="17" fill="#fff3bf" stroke="#fcc419" stroke-width="3"/>
+                <circle cx="0" cy="0" r="13" fill="#ff922b"/>
+                <circle cx="-4" cy="-4" r="4.5" fill="#fff9db"/>
+              </g>
+    
+              <!-- Rosy cheeks -->
+              <g id="cheeks">
+                <ellipse id="cheek-l" cx="-106" cy="28" rx="34" ry="21" fill="url(#cheekGrad)"/>
+                <ellipse id="cheek-r" cx="106" cy="28" rx="34" ry="21" fill="url(#cheekGrad)"/>
+                <ellipse cx="-112" cy="24" rx="7" ry="4" fill="#ffffff" opacity="0.45"/>
+                <ellipse cx="100" cy="24" rx="7" ry="4" fill="#ffffff" opacity="0.45"/>
+              </g>
+    
+              <!-- Left Eye -->
+              <g id="eye-l" transform="translate(-64, -4)">
+                <g id="eye-l-open">
+                  <ellipse cx="0" cy="0" rx="24" ry="27" fill="#3b1736"/>
+                  <path d="M -22 -14 Q -30 -20 -33 -15" fill="none" stroke="#3b1736" stroke-width="4.5" stroke-linecap="round"/>
+                  <ellipse cx="0" cy="12" rx="14" ry="9" fill="#7c2d68" opacity="0.55"/>
+                  <circle cx="-8" cy="-9" r="9.5" fill="#ffffff"/>
+                  <circle cx="9" cy="7" r="4.5" fill="#ffffff"/>
+                </g>
+                <path id="eye-l-happy"
+                      d="M -24 6 Q 0 -24 24 6"
+                      fill="none"
+                      stroke="#3b1736"
+                      stroke-width="8"
+                      stroke-linecap="round"
+                      display="none"/>
+              </g>
+    
+              <!-- Right Eye -->
+              <g id="eye-r" transform="translate(64, -4)">
+                <g id="eye-r-open">
+                  <ellipse cx="0" cy="0" rx="24" ry="27" fill="#3b1736"/>
+                  <path d="M 22 -14 Q 30 -20 33 -15" fill="none" stroke="#3b1736" stroke-width="4.5" stroke-linecap="round"/>
+                  <ellipse cx="0" cy="12" rx="14" ry="9" fill="#7c2d68" opacity="0.55"/>
+                  <circle cx="-8" cy="-9" r="9.5" fill="#ffffff"/>
+                  <circle cx="9" cy="7" r="4.5" fill="#ffffff"/>
+                </g>
+                <path id="eye-r-happy"
+                      d="M -24 6 Q 0 -24 24 6"
+                      fill="none"
+                      stroke="#3b1736"
+                      stroke-width="8"
+                      stroke-linecap="round"
+                      display="none"/>
+              </g>
+    
+              <!-- Mouth states -->
+              <g id="mouth-group" transform="translate(0, 32)">
+                <path id="mouth-calm"
+                      d="M -22 -2 Q -11 12 0 1 Q 11 12 22 -2"
+                      fill="none"
+                      stroke="#3b1736"
+                      stroke-width="6.5"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"/>
+                <g id="mouth-laugh" display="none">
+                  <path id="mouth-open-shape"
+                        d="M -30 -4 Q 0 2 30 -4 C 32 24, 18 40, 0 40 C -18 40, -32 24, -30 -4 Z"
+                        fill="#9c1949"
+                        stroke="#3b1736"
+                        stroke-width="5.5"
+                        stroke-linejoin="round"/>
+                  <ellipse cx="0" cy="27" rx="17" ry="11" fill="#ff85a9"/>
+                </g>
+              </g>
+            </g>
+          </g>
+        </g>
+    
+        <!-- Foreground seabed details: front dune, clam, starfishes -->
+        <g id="seabed-front">
+          <path d="M -600 962 Q -60 912 360 956 Q 760 996 1140 944 Q 1520 904 1960 966 L 1960 1400 L -600 1400 Z" fill="url(#sandFrontGrad)"/>
+    
+          <!-- Friendly Pearl Clam -->
+          <g id="pearl-clam" transform="translate(215, 950)">
+            <ellipse cx="0" cy="14" rx="44" ry="12" fill="#d99b52" opacity="0.45"/>
+            <!-- Lower shell -->
+            <path d="M -38 4 C -36 22, 36 22, 38 4 C 24 -4, -24 -4, -38 4 Z" fill="#f783ac" stroke="#d6336c" stroke-width="3.5"/>
+            <!-- Glowing pearl -->
+            <circle id="clam-pearl" cx="0" cy="0" r="11" fill="url(#pearlGrad)"/>
+            <!-- Upper shell lid (rotates open/closed around left hinge) -->
+            <g id="clam-lid" transform="translate(-34, 2) rotate(-8)">
+              <path d="M 0 0 C 6 -34, 66 -34, 72 0 C 50 8, 22 8, 0 0 Z" fill="#faa2c1" stroke="#d6336c" stroke-width="3.5"/>
+              <path d="M 18 -3 Q 22 -18 26 -22 M 36 -2 Q 38 -20 40 -25 M 54 -3 Q 54 -16 56 -20" stroke="#e64980" stroke-width="2.5" stroke-linecap="round" fill="none" opacity="0.6"/>
+            </g>
+          </g>
+    
+          <!-- Cute pastel starfishes on sand -->
+          <g transform="translate(1135, 962) rotate(14) scale(0.85)">
+            <path d="M 0 -30 L 9 -10 L 30 -7 L 14 8 L 19 29 L 0 18 L -19 29 L -14 8 L -30 -7 L -9 -10 Z"
+                  fill="#ffd43b" stroke="#f08c00" stroke-width="4" stroke-linejoin="round"/>
+            <circle cx="-5" cy="-3" r="2.6" fill="#5c3c00"/>
+            <circle cx="6" cy="-3" r="2.6" fill="#5c3c00"/>
+            <path d="M -4 4 Q 0 8 4 4" fill="none" stroke="#5c3c00" stroke-width="2.2" stroke-linecap="round"/>
+          </g>
+    
+          <g transform="translate(415, 978) rotate(-18) scale(0.62)">
+            <path d="M 0 -30 L 9 -10 L 30 -7 L 14 8 L 19 29 L 0 18 L -19 29 L -14 8 L -30 -7 L -9 -10 Z"
+                  fill="#ff8787" stroke="#e03131" stroke-width="4" stroke-linejoin="round"/>
+          </g>
+        </g>
+    
+        <!-- Foreground small fishes -->
+        <g id="fish-front-layer"></g>
+    
+        <!-- Wordless Excitement Tiara Meter (purely visual rainbow pearls & hearts) -->
+        <g id="excitement-meter" transform="translate(683, 66)">
+          <!-- Glassy bubble track -->
+          <path d="M -235 16 Q 0 -34 235 16"
+                fill="none"
+                stroke="#ffffff"
+                stroke-opacity="0.32"
+                stroke-width="28"
+                stroke-linecap="round"/>
+          <path d="M -235 16 Q 0 -34 235 16"
+                fill="none"
+                stroke="#0b5cad"
+                stroke-opacity="0.22"
+                stroke-width="20"
+                stroke-linecap="round"/>
+          <!-- Dynamic rainbow fill arc -->
+          <path id="meter-fill-arc"
+                d="M -235 16 Q 0 -34 235 16"
+                fill="none"
+                stroke="url(#rainbowArcGrad)"
+                stroke-width="18"
+                stroke-linecap="round"
+                stroke-dasharray="490"
+                stroke-dashoffset="490"
+                filter="url(#softGlow)"/>
+          <!-- 8 cute pearl-heart gems corresponding to 8 tentacles / excitement -->
+          <g id="meter-gems"></g>
+        </g>
+      </svg>
+    
+      <canvas id="fx-canvas"></canvas>
+    </div>
+    
+    <script>
+    (() => {
+      'use strict';
+    
+      const SVG_NS = 'http://www.w3.org/2000/svg';
+      const VIEW_W = 1366;
+      const VIEW_H = 1024;
+      const OCTO_CX = 683;
+      const OCTO_CY = 430;
+    
+      const RAINBOW_COLORS = [
+        '#ff4d6d',
+        '#ff922b',
+        '#ffd43b',
+        '#51cf66',
+        '#22b8cf',
+        '#4dabf7',
+        '#9775fa',
+        '#f06595'
+      ];
+    
+      // Musical C-major 8-tentacle scale (C4 -> C5) for distinct "Poyon" pitches
+      const TENTACLE_FREQS = [
+        261.63, // C4
+        293.66, // D4
+        329.63, // E4
+        349.23, // F4
+        392.00, // G4 (initial beckoning tentacle)
+        440.00, // A4
+        493.88, // B4
+        523.25  // C5
+      ];
+    
+      // Rising scale degrees for simultaneous multi-tentacle laughter (1..8 tentacles)
+      const GIGGLE_FREQS = [
+        392.00, // 1 leg: G4
+        440.00, // 2 legs: A4
+        493.88, // 3 legs: B4
+        523.25, // 4 legs: C5
+        587.33, // 5 legs: D5
+        659.25, // 6 legs: E5
+        739.99, // 7 legs: F#5
+        783.99  // 8 legs: G5
+      ];
+    
+      /* =========================================================================
+         WebAudio Procedural Sound Synthesizer (Zero external audio)
+         ========================================================================= */
+      class SoundEngine {
+        constructor() {
+          this.ctx = null;
+          this.master = null;
+          this.danceTimers = [];
+        }
+    
+        unlock() {
+          if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (!AudioCtx) return;
+            this.ctx = new AudioCtx();
+    
+            const comp = this.ctx.createDynamicsCompressor();
+            comp.threshold.setValueAtTime(-14, this.ctx.currentTime);
+            comp.knee.setValueAtTime(18, this.ctx.currentTime);
+            comp.ratio.setValueAtTime(6, this.ctx.currentTime);
+            comp.attack.setValueAtTime(0.003, this.ctx.currentTime);
+            comp.release.setValueAtTime(0.18, this.ctx.currentTime);
+    
+            const gain = this.ctx.createGain();
+            gain.gain.setValueAtTime(0.78, this.ctx.currentTime);
+    
+            comp.connect(gain);
+            gain.connect(this.ctx.destination);
+            this.master = comp;
+          }
+    
+          if (this.ctx.state === 'suspended' || this.ctx.state === 'interrupted') {
+            this.ctx.resume().catch(() => {});
+          }
+    
+          // iOS silent buffer unlock warm-up
+          if (!this._warmed && this.ctx) {
+            this._warmed = true;
+            try {
+              const buf = this.ctx.createBuffer(1, 1, 22050);
+              const src = this.ctx.createBufferSource();
+              src.buffer = buf;
+              src.connect(this.ctx.destination);
+              src.start(0);
+            } catch (_) {}
+          }
+        }
+    
+        // Distinct bouncy "Poyon" sound per tentacle
+        playPoyon(tentacleIndex, speedBoost = 0) {
+          if (!this.ctx || !this.master) return;
+          const now = this.ctx.currentTime;
+          const base = TENTACLE_FREQS[tentacleIndex % TENTACLE_FREQS.length] * (1 + Math.min(0.08, speedBoost * 0.04));
+    
+          const osc1 = this.ctx.createOscillator();
+          const osc2 = this.ctx.createOscillator();
+          const lfo = this.ctx.createOscillator();
+          const lfoGain = this.ctx.createGain();
+          const filter = this.ctx.createBiquadFilter();
+          const env = this.ctx.createGain();
+          const env2 = this.ctx.createGain();
+    
+          // Rubbery pitch contour: dip -> spring up -> slight dip -> settle
+          osc1.type = 'sine';
+          osc1.frequency.setValueAtTime(base * 0.68, now);
+          osc1.frequency.exponentialRampToValueAtTime(base * 1.42, now + 0.068);
+          osc1.frequency.exponentialRampToValueAtTime(base * 0.92, now + 0.14);
+          osc1.frequency.exponentialRampToValueAtTime(base * 1.04, now + 0.27);
+    
+          osc2.type = 'triangle';
+          osc2.frequency.setValueAtTime(base * 1.36, now);
+          osc2.frequency.exponentialRampToValueAtTime(base * 2.84, now + 0.065);
+          osc2.frequency.exponentialRampToValueAtTime(base * 2.0, now + 0.22);
+    
+          // Gentle wobble vibrato
+          lfo.type = 'sine';
+          lfo.frequency.setValueAtTime(16, now);
+          lfoGain.gain.setValueAtTime(11, now);
+          lfo.connect(lfoGain);
+          lfoGain.connect(osc1.frequency);
+    
+          filter.type = 'lowpass';
+          filter.frequency.setValueAtTime(2100, now);
+          filter.Q.setValueAtTime(1.4, now);
+    
+          env.gain.setValueAtTime(0.0001, now);
+          env.gain.linearRampToValueAtTime(0.26, now + 0.012);
+          env.gain.exponentialRampToValueAtTime(0.0008, now + 0.31);
+    
+          env2.gain.setValueAtTime(0.0001, now);
+          env2.gain.linearRampToValueAtTime(0.085, now + 0.01);
+          env2.gain.exponentialRampToValueAtTime(0.0008, now + 0.19);
+    
+          osc1.connect(env);
+          osc2.connect(filter);
+          filter.connect(env2);
+          env.connect(this.master);
+          env2.connect(this.master);
+    
+          osc1.start(now);
+          osc2.start(now);
+          lfo.start(now);
+    
+          osc1.stop(now + 0.33);
+          osc2.stop(now + 0.22);
+          lfo.stop(now + 0.33);
+        }
+    
+        // Cute rising-scale giggle sound; pitch rises as more tentacles are tickled at once
+        playGiggle(activeCount) {
+          if (!this.ctx || !this.master) return;
+          const idx = Math.max(0, Math.min(7, activeCount - 1));
+          const root = GIGGLE_FREQS[idx];
+          const syllables = activeCount >= 5 ? 4 : 3;
+          const ratios = [1.0, 1.125, 1.26, 1.42];
+          const now = this.ctx.currentTime;
+    
+          for (let i = 0; i < syllables; i++) {
+            const t0 = now + i * 0.072;
+            const f = root * ratios[i];
+    
+            const osc = this.ctx.createOscillator();
+            const sub = this.ctx.createOscillator();
+            const formant = this.ctx.createBiquadFilter();
+            const g = this.ctx.createGain();
+    
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(f * 0.84, t0);
+            osc.frequency.exponentialRampToValueAtTime(f * 1.22, t0 + 0.032);
+            osc.frequency.exponentialRampToValueAtTime(f * 0.98, t0 + 0.064);
+    
+            sub.type = 'sine';
+            sub.frequency.setValueAtTime(f * 1.68, t0);
+            sub.frequency.exponentialRampToValueAtTime(f * 2.35, t0 + 0.035);
+    
+            formant.type = 'peaking';
+            formant.frequency.setValueAtTime(1450 + idx * 90, t0);
+            formant.Q.setValueAtTime(2.2, t0);
+            formant.gain.setValueAtTime(6, t0);
+    
+            g.gain.setValueAtTime(0.0001, t0);
+            g.gain.linearRampToValueAtTime(0.15, t0 + 0.01);
+            g.gain.exponentialRampToValueAtTime(0.0008, t0 + 0.068);
+    
+            osc.connect(formant);
+            sub.connect(formant);
+            formant.connect(g);
+            g.connect(this.master);
+    
+            osc.start(t0);
+            sub.start(t0);
+            osc.stop(t0 + 0.072);
+            sub.stop(t0 + 0.072);
+          }
+        }
+    
+        // Crisp underwater bubble pop
+        playBubble(pitchScale = 1.0, volume = 0.11) {
+          if (!this.ctx || !this.master) return;
+          const now = this.ctx.currentTime;
+          const startF = (360 + Math.random() * 260) * pitchScale;
+          const dur = 0.055 + Math.random() * 0.035;
+    
+          const osc = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+    
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(startF, now);
+          osc.frequency.exponentialRampToValueAtTime(startF * 2.65, now + dur);
+    
+          g.gain.setValueAtTime(0.0001, now);
+          g.gain.linearRampToValueAtTime(volume, now + 0.012);
+          g.gain.exponentialRampToValueAtTime(0.0008, now + dur);
+    
+          osc.connect(g);
+          g.connect(this.master);
+          osc.start(now);
+          osc.stop(now + dur + 0.01);
+        }
+    
+        // Effervescent multi-bubble cascade
+        playBubbleBurst(count = 18) {
+          if (!this.ctx || !this.master) return;
+          const now = this.ctx.currentTime;
+          for (let i = 0; i < count; i++) {
+            const delay = i * 0.055 + Math.random() * 0.04;
+            const t0 = now + delay;
+            const startF = 320 + Math.random() * 540;
+            const dur = 0.05 + Math.random() * 0.045;
+    
+            const osc = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(startF, t0);
+            osc.frequency.exponentialRampToValueAtTime(startF * 2.8, t0 + dur);
+    
+            g.gain.setValueAtTime(0.0001, t0);
+            g.gain.linearRampToValueAtTime(0.11, t0 + 0.01);
+            g.gain.exponentialRampToValueAtTime(0.0008, t0 + dur);
+    
+            osc.connect(g);
+            g.connect(this.master);
+            osc.start(t0);
+            osc.stop(t0 + dur + 0.01);
+          }
+        }
+    
+        // Cute mochi squeak when tapping the octopus head
+        playHeadBoop() {
+          if (!this.ctx || !this.master) return;
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(520, now);
+          osc.frequency.exponentialRampToValueAtTime(880, now + 0.07);
+          osc.frequency.exponentialRampToValueAtTime(660, now + 0.16);
+    
+          g.gain.setValueAtTime(0.0001, now);
+          g.gain.linearRampToValueAtTime(0.18, now + 0.012);
+          g.gain.exponentialRampToValueAtTime(0.0008, now + 0.18);
+    
+          osc.connect(g);
+          g.connect(this.master);
+          osc.start(now);
+          osc.stop(now + 0.19);
+        }
+    
+        // Tiny sparkle chime when tapping a swimming small fish
+        playFishChime() {
+          if (!this.ctx || !this.master) return;
+          const now = this.ctx.currentTime;
+          const notes = [1046.5, 1318.5];
+          notes.forEach((freq, idx) => {
+            const t0 = now + idx * 0.055;
+            const osc = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, t0);
+            g.gain.setValueAtTime(0.0001, t0);
+            g.gain.linearRampToValueAtTime(0.11, t0 + 0.008);
+            g.gain.exponentialRampToValueAtTime(0.0008, t0 + 0.22);
+            osc.connect(g);
+            g.connect(this.master);
+            osc.start(t0);
+            osc.stop(t0 + 0.24);
+          });
+        }
+    
+        // Joyful musical arpeggio celebration during the Rainbow Spin Dance
+        playDanceArpeggio() {
+          if (!this.ctx || !this.master) return;
+          const now = this.ctx.currentTime;
+    
+          // Cheerful 24-note C -> F -> G -> C major pentatonic celebration arpeggio + finale chord
+          const melody = [
+            523.25, 659.25, 783.99, 880.00, 1046.50, 880.00, 783.99, 659.25,
+            698.46, 880.00, 1046.50, 1174.66, 1396.91, 1174.66, 1046.50, 880.00,
+            783.99, 987.77, 1174.66, 1318.51, 1567.98, 1318.51, 1174.66, 987.77
+          ];
+          const step = 0.145;
+    
+          melody.forEach((freq, i) => {
+            const t0 = now + i * step;
+            const osc1 = this.ctx.createOscillator();
+            const osc2 = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+    
+            osc1.type = 'sine';
+            osc1.frequency.setValueAtTime(freq, t0);
+    
+            osc2.type = 'triangle';
+            osc2.frequency.setValueAtTime(freq * 2, t0);
+    
+            const g2 = this.ctx.createGain();
+            g2.gain.setValueAtTime(0.22, t0);
+    
+            g.gain.setValueAtTime(0.0001, t0);
+            g.gain.linearRampToValueAtTime(0.17, t0 + 0.01);
+            g.gain.exponentialRampToValueAtTime(0.0008, t0 + 0.42);
+    
+            osc1.connect(g);
+            osc2.connect(g2);
+            g2.connect(g);
+            g.connect(this.master);
+    
+            osc1.start(t0);
+            osc2.start(t0);
+            osc1.stop(t0 + 0.44);
+            osc2.stop(t0 + 0.44);
+          });
+    
+          // Warm bouncy bass roots accompanying each phrase
+          const bassNotes = [
+            { f: 261.63, t: 0 },
+            { f: 349.23, t: 8 * step },
+            { f: 392.00, t: 16 * step },
+            { f: 523.25, t: 24 * step }
+          ];
+          bassNotes.forEach(({ f, t }) => {
+            const t0 = now + t;
+            const osc = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(f, t0);
+            g.gain.setValueAtTime(0.0001, t0);
+            g.gain.linearRampToValueAtTime(0.18, t0 + 0.02);
+            g.gain.exponentialRampToValueAtTime(0.0008, t0 + 0.95);
+            osc.connect(g);
+            g.connect(this.master);
+            osc.start(t0);
+            osc.stop(t0 + 0.98);
+          });
+    
+          // Sparkling finale major chord at beat 24
+          const finaleTime = now + 24 * step;
+          [523.25, 659.25, 783.99, 1046.50, 1318.51, 1567.98].forEach((freq, idx) => {
+            const t0 = finaleTime + idx * 0.035;
+            const osc = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, t0);
+            g.gain.setValueAtTime(0.0001, t0);
+            g.gain.linearRampToValueAtTime(0.13, t0 + 0.015);
+            g.gain.exponentialRampToValueAtTime(0.0008, t0 + 0.95);
+            osc.connect(g);
+            g.connect(this.master);
+            osc.start(t0);
+            osc.stop(t0 + 0.98);
+          });
+    
+          this.playBubbleBurst(24);
+        }
+      }
+    
+      const sound = new SoundEngine();
+    
+      /* =========================================================================
+         DOM & SVG Element Setup
+         ========================================================================= */
+      const stageEl = document.getElementById('stage');
+      const sceneSvg = document.getElementById('scene');
+      const bgCanvas = document.getElementById('bg-canvas');
+      const fxCanvas = document.getElementById('fx-canvas');
+      const bgCtx = bgCanvas.getContext('2d');
+      const fxCtx = fxCanvas.getContext('2d');
+    
+      const sunbeamsGroup = document.getElementById('sunbeams');
+      const kelpGroup = document.getElementById('kelp-layer');
+      const fishBackLayer = document.getElementById('fish-back-layer');
+      const fishFrontLayer = document.getElementById('fish-front-layer');
+      const vortexGroup = document.getElementById('rainbow-vortex');
+    
+      const octopusAnchor = document.getElementById('octopus-anchor');
+      const octopusSpin = document.getElementById('octopus-spin');
+      const octoAura = document.getElementById('octo-aura');
+      const tentaclesBackGroup = document.getElementById('tentacles-back');
+      const tentaclesFrontGroup = document.getElementById('tentacles-front');
+      const beckonRipplesGroup = document.getElementById('beckon-ripples');
+      const octoHead = document.getElementById('octo-head');
+      const headFlower = document.getElementById('head-flower');
+      const cheekL = document.getElementById('cheek-l');
+      const cheekR = document.getElementById('cheek-r');
+      const eyeLOpen = document.getElementById('eye-l-open');
+      const eyeROpen = document.getElementById('eye-r-open');
+      const eyeLHappy = document.getElementById('eye-l-happy');
+      const eyeRHappy = document.getElementById('eye-r-happy');
+      const mouthCalm = document.getElementById('mouth-calm');
+      const mouthLaugh = document.getElementById('mouth-laugh');
+    
+      const clamLid = document.getElementById('clam-lid');
+      const clamPearl = document.getElementById('clam-pearl');
+      const meterFillArc = document.getElementById('meter-fill-arc');
+      const meterGemsGroup = document.getElementById('meter-gems');
+      const tentacleDefsGroup = document.getElementById('tentacle-gradients');
+    
+      function createSvgEl(tag, attrs = {}) {
+        const el = document.createElementNS(SVG_NS, tag);
+        for (const [k, v] of Object.entries(attrs)) {
+          el.setAttribute(k, String(v));
+        }
+        return el;
+      }
+    
+      /* =========================================================================
+         Canvas High-DPI Resize & Coordinate Conversion
+         ========================================================================= */
+      let canvasW = window.innerWidth;
+      let canvasH = window.innerHeight;
+      let dpr = Math.min(2, window.devicePixelRatio || 1);
+    
+      function resizeCanvases() {
+        canvasW = stageEl.clientWidth || window.innerWidth;
+        canvasH = stageEl.clientHeight || window.innerHeight;
+        dpr = Math.min(2, window.devicePixelRatio || 1);
+    
+        bgCanvas.width = Math.round(canvasW * dpr);
+        bgCanvas.height = Math.round(canvasH * dpr);
+        fxCanvas.width = Math.round(canvasW * dpr);
+        fxCanvas.height = Math.round(canvasH * dpr);
+    
+        bgCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        fxCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      window.addEventListener('resize', resizeCanvases);
+      resizeCanvases();
+    
+      const tmpSvgPt = sceneSvg.createSVGPoint();
+    
+      function clientToSvg(clientX, clientY, targetEl = sceneSvg) {
+        const ctm = targetEl.getScreenCTM();
+        if (!ctm) {
+          return {
+            x: (clientX / Math.max(1, canvasW)) * VIEW_W,
+            y: (clientY / Math.max(1, canvasH)) * VIEW_H
+          };
+        }
+        tmpSvgPt.x = clientX;
+        tmpSvgPt.y = clientY;
+        const p = tmpSvgPt.matrixTransform(ctm.inverse());
+        return { x: p.x, y: p.y };
+      }
+    
+      function svgToClient(svgX, svgY, sourceEl = sceneSvg) {
+        const ctm = sourceEl.getScreenCTM();
+        if (!ctm) {
+          return {
+            x: (svgX / VIEW_W) * canvasW,
+            y: (svgY / VIEW_H) * canvasH
+          };
+        }
+        tmpSvgPt.x = svgX;
+        tmpSvgPt.y = svgY;
+        const p = tmpSvgPt.matrixTransform(ctm);
+        return { x: p.x, y: p.y };
+      }
+    
+      /* =========================================================================
+         Build Living Ocean Background: Sunbeams, Kelp, Rainbow Vortex, Tiara Gems
+         ========================================================================= */
+      const sunbeams = [];
+      const sunConfigs = [
+        { x: 180, wTop: 95, wBot: 250, phase: 0.2, speed: 0.42 },
+        { x: 430, wTop: 120, wBot: 310, phase: 1.5, speed: 0.35 },
+        { x: 700, wTop: 140, wBot: 350, phase: 2.8, speed: 0.48 },
+        { x: 980, wTop: 110, wBot: 290, phase: 4.1, speed: 0.38 },
+        { x: 1210, wTop: 90, wBot: 240, phase: 5.3, speed: 0.44 }
+      ];
+      sunConfigs.forEach((cfg) => {
+        const poly = createSvgEl('polygon', {
+          fill: 'url(#sunRayGrad)'
+        });
+        sunbeamsGroup.appendChild(poly);
+        sunbeams.push({ ...cfg, el: poly });
+      });
+    
+      // Swaying underwater kelp fronds
+      const kelps = [];
+      const kelpConfigs = [
+        { x: -30, y: 940, h: 310, w: 22, color: '#20c997', phase: 0.0 },
+        { x: 25, y: 950, h: 250, w: 18, color: '#38d9a9', phase: 1.2 },
+        { x: 190, y: 945, h: 210, w: 16, color: '#12b886', phase: 2.4 },
+        { x: 1185, y: 942, h: 225, w: 16, color: '#12b886', phase: 0.8 },
+        { x: 1335, y: 948, h: 295, w: 22, color: '#20c997', phase: 2.1 },
+        { x: 1390, y: 955, h: 240, w: 18, color: '#38d9a9', phase: 3.5 }
+      ];
+      kelpConfigs.forEach((cfg) => {
+        const path = createSvgEl('path', {
+          fill: 'none',
+          stroke: cfg.color,
+          'stroke-width': cfg.w,
+          'stroke-linecap': 'round',
+          opacity: '0.82'
+        });
+        kelpGroup.appendChild(path);
+        kelps.push({ ...cfg, el: path });
+      });
+    
+      // Rainbow Vortex (8 pastel rainbow spiral arms + glowing center burst)
+      const vortexArms = [];
+      for (let i = 0; i < 8; i++) {
+        const baseAng = (i / 8) * Math.PI * 2;
+        let d = 'M 0 0';
+        const steps = 26;
+        for (let s = 1; s <= steps; s++) {
+          const t = s / steps;
+          const r = t * 520;
+          const a = baseAng + t * 3.6;
+          const px = Math.cos(a) * r;
+          const py = Math.sin(a) * r;
+          d += ` L ${px.toFixed(1)} ${py.toFixed(1)}`;
+        }
+        const arm = createSvgEl('path', {
+          d,
+          fill: 'none',
+          stroke: RAINBOW_COLORS[i],
+          'stroke-width': 44,
+          'stroke-linecap': 'round',
+          opacity: '0.72'
+        });
+        vortexGroup.appendChild(arm);
+        vortexArms.push(arm);
+      }
+    
+      // Excitement Meter Gems (8 cute heart-pearl orbs along the top arc, zero text)
+      const meterGems = [];
+      for (let i = 0; i < 8; i++) {
+        const u = i / 7;
+        const x = -225 + u * 450;
+        // Quadratic Bezier point on M -235 16 Q 0 -34 235 16 evaluated approximately
+        const t = (x + 235) / 470;
+        const oneMinusT = 1 - t;
+        const y = oneMinusT * oneMinusT * 16 + 2 * oneMinusT * t * (-34) + t * t * 16;
+    
+        const g = createSvgEl('g', {
+          transform: `translate(${x.toFixed(1)}, ${y.toFixed(1)})`
+        });
+        const halo = createSvgEl('circle', {
+          cx: 0,
+          cy: 0,
+          r: 20,
+          fill: RAINBOW_COLORS[i],
+          opacity: '0'
+        });
+        const bgHeart = createSvgEl('path', {
+          d: 'M 0 11 C -14 2, -16 -9, -8 -13 C -3 -15, 0 -11, 0 -8 C 0 -11, 3 -15, 8 -13 C 16 -9, 14 2, 0 11 Z',
+          fill: '#ffffff',
+          'fill-opacity': '0.55',
+          stroke: '#ffffff',
+          'stroke-width': '2.5'
+        });
+        const fillHeart = createSvgEl('path', {
+          d: 'M 0 11 C -14 2, -16 -9, -8 -13 C -3 -15, 0 -11, 0 -8 C 0 -11, 3 -15, 8 -13 C 16 -9, 14 2, 0 11 Z',
+          fill: RAINBOW_COLORS[i],
+          opacity: '0.25'
+        });
+        const shine = createSvgEl('circle', {
+          cx: -4.5,
+          cy: -6.5,
+          r: 2.5,
+          fill: '#ffffff',
+          opacity: '0.85'
+        });
+    
+        g.appendChild(halo);
+        g.appendChild(bgHeart);
+        g.appendChild(fillHeart);
+        g.appendChild(shine);
+        meterGemsGroup.appendChild(g);
+        meterGems.push({ g, halo, fillHeart, baseX: x, baseY: y, color: RAINBOW_COLORS[i], pulse: 0 });
+      }
+    
+      /* =========================================================================
+         Swimming Small Fishes (Continuously alive forever, interactive on tap)
+         ========================================================================= */
+      const FISH_PALETTES = [
+        { body: '#ffd43b', fin: '#ff922b', stripe: '#fff3bf' },
+        { body: '#74c0fc', fin: '#339af0', stripe: '#e7f5ff' },
+        { body: '#63e6be', fin: '#20c997', stripe: '#e6fcf5' },
+        { body: '#ffa8a8', fin: '#ff6b6b', stripe: '#fff5f5' },
+        { body: '#d0bfff', fin: '#9775fa', stripe: '#f3f0ff' },
+        { body: '#ffc078', fin: '#fd7e14', stripe: '#fff4e6' }
+      ];
+    
+      const fishes = [];
+      for (let i = 0; i < 8; i++) {
+        const pal = FISH_PALETTES[i % FISH_PALETTES.length];
+        const isFront = i >= 5;
+        const scale = isFront ? (0.82 + (i % 3) * 0.14) : (0.52 + (i % 3) * 0.11);
+        const dir = i % 2 === 0 ? 1 : -1;
+    
+        const g = createSvgEl('g', { opacity: isFront ? '0.96' : '0.72' });
+        const inner = createSvgEl('g');
+    
+        const tail = createSvgEl('path', {
+          d: 'M -24 0 L -42 -15 Q -36 0 -42 15 Z',
+          fill: pal.fin
+        });
+        const topFin = createSvgEl('path', {
+          d: 'M -6 -13 Q 2 -25 12 -12 Z',
+          fill: pal.fin
+        });
+        const body = createSvgEl('ellipse', {
+          cx: 0,
+          cy: 0,
+          rx: 26,
+          ry: 16,
+          fill: pal.body
+        });
+        const stripe = createSvgEl('path', {
+          d: 'M -4 -14 Q 3 0 -4 14',
+          fill: 'none',
+          stroke: pal.stripe,
+          'stroke-width': '5',
+          'stroke-linecap': 'round',
+          opacity: '0.75'
+        });
+        const eye = createSvgEl('circle', {
+          cx: 13,
+          cy: -4,
+          r: 3.6,
+          fill: '#2b1b2f'
+        });
+        const eyeShine = createSvgEl('circle', {
+          cx: 14.2,
+          cy: -5.2,
+          r: 1.3,
+          fill: '#ffffff'
+        });
+        const blush = createSvgEl('circle', {
+          cx: 10,
+          cy: 3.5,
+          r: 3.5,
+          fill: '#ff6b98',
+          opacity: '0.55'
+        });
+    
+        inner.appendChild(tail);
+        inner.appendChild(topFin);
+        inner.appendChild(body);
+        inner.appendChild(stripe);
+        inner.appendChild(blush);
+        inner.appendChild(eye);
+        inner.appendChild(eyeShine);
+        g.appendChild(inner);
+    
+        (isFront ? fishFrontLayer : fishBackLayer).appendChild(g);
+    
+        fishes.push({
+          g,
+          inner,
+          tail,
+          x: -150 + (i / 8) * 1660,
+          baseY: 135 + ((i * 107) % 660),
+          y: 200,
+          dir,
+          scale,
+          speed: (46 + (i % 4) * 18) * (isFront ? 1.15 : 0.85),
+          boost: 0,
+          flipSpin: 0,
+          phase: i * 1.35,
+          isFront
+        });
+      }
+    
+      /* =========================================================================
+         8 Tentacles Construction & Spline Geometry
+         ========================================================================= */
+      const NUM_PTS = 11;
+      // Screen-space angles around octopus lower hemisphere (0 = right, 90 = down, 180 = left)
+      const TENTACLE_CONFIGS = [
+        { deg: 185, curl: 1.05, len: 345, anchorR: 112, back: true },   // 0: Upper-Left
+        { deg: 159, curl: 0.95, len: 360, anchorR: 112, back: true },   // 1: Mid-Left
+        { deg: 134, curl: 0.90, len: 375, anchorR: 110, back: false },  // 2: Lower-Left
+        { deg: 108, curl: 0.85, len: 380, anchorR: 108, back: false },  // 3: Front-Left
+        { deg: 72,  curl: -0.85, len: 380, anchorR: 108, back: false }, // 4: Front-Right (Initial beckoning tentacle!)
+        { deg: 46,  curl: -0.90, len: 375, anchorR: 110, back: false }, // 5: Lower-Right
+        { deg: 21,  curl: -0.95, len: 360, anchorR: 112, back: true },  // 6: Mid-Right
+        { deg: -5,  curl: -1.05, len: 345, anchorR: 112, back: true }   // 7: Upper-Right
+      ];
+    
+      const tentacles = TENTACLE_CONFIGS.map((cfg, idx) => {
+        const gradId = `tent-grad-${idx}`;
+        const grad = createSvgEl('linearGradient', {
+          id: gradId,
+          gradientUnits: 'userSpaceOnUse',
+          x1: '0',
+          y1: '0',
+          x2: '100',
+          y2: '100'
+        });
+        const stop0 = createSvgEl('stop', { offset: '0%', 'stop-color': '#ff6694' });
+        const stop1 = createSvgEl('stop', { offset: '55%', 'stop-color': '#ff7aa8' });
+        const stop2 = createSvgEl('stop', { offset: '100%', 'stop-color': '#ffa3c2' });
+        grad.appendChild(stop0);
+        grad.appendChild(stop1);
+        grad.appendChild(stop2);
+        tentacleDefsGroup.appendChild(grad);
+    
+        const group = createSvgEl('g');
+        const glowPath = createSvgEl('path', {
+          fill: 'none',
+          stroke: RAINBOW_COLORS[idx],
+          'stroke-width': '74',
+          'stroke-linecap': 'round',
+          'stroke-linejoin': 'round',
+          opacity: '0'
+        });
+        const outlinePath = createSvgEl('path', {
+          fill: 'none',
+          stroke: '#d62f67',
+          'stroke-width': '58',
+          'stroke-linecap': 'round',
+          'stroke-linejoin': 'round'
+        });
+        const mainPath = createSvgEl('path', {
+          fill: 'none',
+          stroke: `url(#${gradId})`,
+          'stroke-width': '47',
+          'stroke-linecap': 'round',
+          'stroke-linejoin': 'round'
+        });
+        const sheenPath = createSvgEl('path', {
+          fill: 'none',
+          stroke: '#ffffff',
+          'stroke-width': '13',
+          'stroke-linecap': 'round',
+          'stroke-linejoin': 'round',
+          opacity: '0.28'
+        });
+    
+        // Cute soft marshmallow pastel polka-dot pads (non-grotesque plush style)
+        const padsGroup = createSvgEl('g');
+        const pads = [];
+        const padRadii = [8.5, 7.8, 7.0, 6.0, 5.0];
+        for (let p = 0; p < 5; p++) {
+          const dot = createSvgEl('circle', {
+            r: padRadii[p],
+            fill: '#ffd6e6',
+            opacity: '0.68'
+          });
+          padsGroup.appendChild(dot);
+          pads.push(dot);
+        }
+    
+        group.appendChild(glowPath);
+        group.appendChild(outlinePath);
+        group.appendChild(mainPath);
+        group.appendChild(padsGroup);
+        group.appendChild(sheenPath);
+    
+        if (cfg.back) {
+          tentaclesBackGroup.appendChild(group);
+        } else {
+          tentaclesFrontGroup.appendChild(group);
+        }
+    
+        const rad = (cfg.deg * Math.PI) / 180;
+        const restPts = Array.from({ length: NUM_PTS }, () => ({ x: 0, y: 0 }));
+        const currentPts = Array.from({ length: NUM_PTS }, () => ({ x: 0, y: 0 }));
+    
+        return {
+          idx,
+          cfg,
+          rad,
+          grad,
+          stop0,
+          stop1,
+          stop2,
+          glowPath,
+          outlinePath,
+          mainPath,
+          sheenPath,
+          pads,
+          restPts,
+          currentPts,
+          isTouchedNow: false,
+          tickleHold: 0,
+          tickleEnergy: 0,
+          wigglePhase: idx * 0.9,
+          hue: (idx * 45) % 360,
+          rainbowMix: 0,
+          lastPoyonTime: -10,
+          rubAccum: 0,
+          beckonAmount: idx === 4 ? 1.0 : 0.0 // Tentacle 4 immediately beckons on startup!
+        };
+      });
+    
+      // 3 soft pulsing rings on the beckoning tentacle tip to invite first touch
+      const beckonRings = [];
+      for (let i = 0; i < 3; i++) {
+        const c = createSvgEl('circle', {
+          r: 24,
+          fill: 'none',
+          stroke: '#fff9db',
+          'stroke-width': '4.5',
+          opacity: '0'
+        });
+        beckonRipplesGroup.appendChild(c);
+        beckonRings.push(c);
+      }
+    
+      function buildSmoothPath(pts) {
+        let d = `M ${pts[0].x.toFixed(1)} ${pts[0].y.toFixed(1)}`;
+        for (let i = 0; i < pts.length - 1; i++) {
+          const p0 = pts[i > 0 ? i - 1 : 0];
+          const p1 = pts[i];
+          const p2 = pts[i + 1];
+          const p3 = pts[i + 2 < pts.length ? i + 2 : pts.length - 1];
+    
+          const cp1x = p1.x + (p2.x - p0.x) / 6;
+          const cp1y = p1.y + (p2.y - p0.y) / 6;
+          const cp2x = p2.x - (p3.x - p1.x) / 6;
+          const cp2y = p2.y - (p3.y - p1.y) / 6;
+    
+          d += ` C ${cp1x.toFixed(1)} ${cp1y.toFixed(1)}, ${cp2x.toFixed(1)} ${cp2y.toFixed(1)}, ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}`;
+        }
+        return d;
+      }
+    
+      function distToSegmentSq(px, py, ax, ay, bx, by) {
+        const abx = bx - ax;
+        const aby = by - ay;
+        const apx = px - ax;
+        const apy = py - ay;
+        const lenSq = abx * abx + aby * aby;
+        let t = lenSq > 0.0001 ? (apx * abx + apy * aby) / lenSq : 0;
+        if (t < 0) t = 0;
+        else if (t > 1) t = 1;
+        const cx = ax + abx * t;
+        const cy = ay + aby * t;
+        const dx = px - cx;
+        const dy = py - cy;
+        return dx * dx + dy * dy;
+      }
+    
+      /* =========================================================================
+         Canvas Particle Systems: Ambient Bubbles, Rainbow Bursts, Hearts & Stars
+         ========================================================================= */
+      const bgBubbles = [];
+      const fxBubbles = [];
+      const fxSparkles = [];
+      const touchRipples = [];
+    
+      function spawnAmbientBubble(initialRandomY = false) {
+        if (bgBubbles.length > 90) return;
+        bgBubbles.push({
+          x: Math.random() * canvasW,
+          y: initialRandomY ? Math.random() * canvasH : canvasH + 20 + Math.random() * 40,
+          r: 4 + Math.random() * 14,
+          vy: 28 + Math.random() * 52,
+          wobbleAmp: 12 + Math.random() * 22,
+          wobbleFreq: 1.1 + Math.random() * 1.6,
+          phase: Math.random() * Math.PI * 2,
+          alpha: 0.22 + Math.random() * 0.35
+        });
+      }
+    
+      for (let i = 0; i < 38; i++) {
+        spawnAmbientBubble(true);
+      }
+    
+      function spawnFxBubble(clientX, clientY, opts = {}) {
+        if (fxBubbles.length > 260) return;
+        const angle = opts.angle !== undefined ? opts.angle : (-Math.PI / 2 + (Math.random() - 0.5) * 1.8);
+        const speed = opts.speed !== undefined ? opts.speed : (60 + Math.random() * 150);
+        fxBubbles.push({
+          x: clientX,
+          y: clientY,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          r: opts.r || (7 + Math.random() * 17),
+          hue: opts.hue !== undefined ? opts.hue : Math.random() * 360,
+          rainbow: Boolean(opts.rainbow),
+          life: 0,
+          maxLife: opts.maxLife || (1.4 + Math.random() * 1.5),
+          phase: Math.random() * Math.PI * 2
+        });
+      }
+    
+      function spawnSparkle(clientX, clientY, hue, kind = 'star') {
+        if (fxSparkles.length > 200) return;
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 45 + Math.random() * 140;
+        fxSparkles.push({
+          x: clientX,
+          y: clientY,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 35,
+          size: 9 + Math.random() * 11,
+          hue,
+          kind,
+          rot: Math.random() * Math.PI * 2,
+          vRot: (Math.random() - 0.5) * 6,
+          life: 0,
+          maxLife: 0.65 + Math.random() * 0.45
+        });
+      }
+    
+      function spawnTouchRipple(clientX, clientY, hue) {
+        if (touchRipples.length > 40) return;
+        touchRipples.push({
+          x: clientX,
+          y: clientY,
+          r: 10,
+          maxR: 58,
+          hue,
+          life: 0,
+          maxLife: 0.42
+        });
+      }
+    
+      /* =========================================================================
+         Multi-Touch Pointer Tracking & Game State
+         ========================================================================= */
+      const pointers = new Map();
+    
+      let excitement = 0;
+      let activeTickleCount = 0;
+      let idleTimer = 0;
+      let beckonTargetIdx = 4;
+    
+      let isDancing = false;
+      let danceTimer = 0;
+      const DANCE_DURATION = 4.6;
+      let danceSpinDeg = 0;
+      let vortexFade = 0;
+    
+      let headSquish = 0;
+      let lastGiggleTime = -10;
+      let blinkTimer = 2.4;
+      let blinkProgress = 0;
+      let isBlinking = false;
+      let clamTimer = 3.2;
+      let clamOpenAmount = 0;
+    
+      function clearAllPointers() {
+        pointers.clear();
+      }
+    
+      window.addEventListener('blur', clearAllPointers);
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) clearAllPointers();
+      });
+    
+      // Prevent iPad Safari default multi-touch zoom/callout gestures
+      ['gesturestart', 'gesturechange', 'gestureend', 'contextmenu'].forEach((evtName) => {
+        window.addEventListener(evtName, (e) => e.preventDefault(), { passive: false });
+      });
+      window.addEventListener('touchmove', (e) => e.preventDefault(), { passive: false });
+    
+      function handleFishTap(svgPt, clientX, clientY) {
+        for (let i = fishes.length - 1; i >= 0; i--) {
+          const f = fishes[i];
+          const dx = svgPt.x - f.x;
+          const dy = svgPt.y - f.y;
+          const hitR = 54 * f.scale;
+          if (dx * dx + dy * dy <= hitR * hitR) {
+            f.boost = 260;
+            f.flipSpin = 1.0;
+            sound.playFishChime();
+            sound.playBubble(1.3, 0.09);
+            for (let b = 0; b < 4; b++) {
+              spawnFxBubble(clientX, clientY, { r: 5 + Math.random() * 7, rainbow: true });
+            }
+            return true;
+          }
+        }
+        return false;
+      }
+    
+      stageEl.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        sound.unlock();
+    
+        try {
+          stageEl.setPointerCapture(e.pointerId);
+        } catch (_) {}
+    
+        pointers.set(e.pointerId, {
+          id: e.pointerId,
+          clientX: e.clientX,
+          clientY: e.clientY,
+          prevX: e.clientX,
+          prevY: e.clientY,
+          speed: 0,
+          lockedTentacle: -1,
+          justPressed: true
+        });
+    
+        spawnTouchRipple(e.clientX, e.clientY, Math.random() * 360);
+    
+        const globalSvgPt = clientToSvg(e.clientX, e.clientY, sceneSvg);
+        handleFishTap(globalSvgPt, e.clientX, e.clientY);
+      }, { passive: false });
+    
+      stageEl.addEventListener('pointermove', (e) => {
+        e.preventDefault();
+        const ptr = pointers.get(e.pointerId);
+        if (!ptr) return;
+    
+        const dx = e.clientX - ptr.clientX;
+        const dy = e.clientY - ptr.clientY;
+        const dist = Math.hypot(dx, dy);
+    
+        ptr.prevX = ptr.clientX;
+        ptr.prevY = ptr.clientY;
+        ptr.clientX = e.clientX;
+        ptr.clientY = e.clientY;
+        ptr.speed = dist;
+    
+        if (dist > 14 && Math.random() < 0.45) {
+          spawnFxBubble(e.clientX, e.clientY, {
+            r: 4 + Math.random() * 8,
+            speed: 35 + Math.random() * 60,
+            rainbow: true,
+            hue: Math.random() * 360,
+            maxLife: 1.0
+          });
+        }
+      }, { passive: false });
+    
+      function removePointer(e) {
+        pointers.delete(e.pointerId);
+      }
+      stageEl.addEventListener('pointerup', removePointer, { passive: false });
+      stageEl.addEventListener('pointercancel', removePointer, { passive: false });
+    
+      /* =========================================================================
+         Trigger Rainbow Swirl & Full-Body Spin Dance Climax
+         ========================================================================= */
+      function triggerRainbowDance() {
+        if (isDancing) return;
+        isDancing = true;
+        danceTimer = 0;
+        excitement = 1.0;
+        idleTimer = 0;
+    
+        sound.playDanceArpeggio();
+        sound.playGiggle(8);
+    
+        // Massive rainbow bubble & star/heart explosion from the octopus center
+        const centerClient = svgToClient(0, 30, octopusSpin);
+        for (let i = 0; i < 95; i++) {
+          const ang = (i / 95) * Math.PI * 2 + (Math.random() - 0.5) * 0.25;
+          const spd = 95 + Math.random() * 340;
+          const hue = (i * 14) % 360;
+          spawnFxBubble(
+            centerClient.x + Math.cos(ang) * 28,
+            centerClient.y + Math.sin(ang) * 28,
+            {
+              angle: ang,
+              speed: spd,
+              r: 8 + Math.random() * 20,
+              rainbow: true,
+              hue,
+              maxLife: 2.0 + Math.random() * 1.8
+            }
+          );
+          if (i % 3 === 0) {
+            spawnSparkle(
+              centerClient.x + Math.cos(ang) * 40,
+              centerClient.y + Math.sin(ang) * 40,
+              hue,
+              i % 2 === 0 ? 'heart' : 'star'
+            );
+          }
+        }
+    
+        // Neighboring fishes do a joyful celebratory flip too!
+        fishes.forEach((f) => {
+          f.flipSpin = 1.0;
+          f.boost = 150;
+        });
+      }
+    
+      /* =========================================================================
+         Main 60/120fps Simulation & Render Loop
+         ========================================================================= */
+      let lastTime = performance.now();
+      let ambientSpawnAccum = 0;
+      let danceStreamAccum = 0;
+    
+      function update(nowMs) {
+        const dt = Math.min(0.05, Math.max(0.001, (nowMs - lastTime) / 1000));
+        lastTime = nowMs;
+        const t = nowMs / 1000;
+    
+        /* --- 1. Update Ocean Sunbeams, Kelp, Clam & Small Fishes (Always Alive) --- */
+        sunbeams.forEach((b) => {
+          const sway = Math.sin(t * b.speed + b.phase) * 75;
+          const xTop1 = b.x - b.wTop / 2 + sway * 0.25;
+          const xTop2 = b.x + b.wTop / 2 + sway * 0.25;
+          const xBot2 = b.x + b.wBot / 2 + sway;
+          const xBot1 = b.x - b.wBot / 2 + sway;
+          b.el.setAttribute(
+            'points',
+            `${xTop1.toFixed(1)},-120 ${xTop2.toFixed(1)},-120 ${xBot2.toFixed(1)},980 ${xBot1.toFixed(1)},980`
+          );
+        });
+    
+        kelps.forEach((k) => {
+          const s1 = Math.sin(t * 1.35 + k.phase) * 26;
+          const s2 = Math.sin(t * 1.35 + k.phase - 1.1) * 42;
+          const topX = k.x + s2;
+          const topY = k.y - k.h;
+          const d = `M ${k.x} ${k.y} C ${k.x + s1} ${k.y - k.h * 0.35}, ${k.x - s1 * 0.8} ${k.y - k.h * 0.7}, ${topX.toFixed(1)} ${topY.toFixed(1)}`;
+          k.el.setAttribute('d', d);
+        });
+    
+        // Pearl Clam periodic gentle opening & bubble release
+        clamTimer -= dt;
+        if (clamTimer <= 0) {
+          clamTimer = 6.5 + Math.random() * 3.5;
+          clamOpenAmount = 1.0;
+          const clamClient = svgToClient(215, 945, sceneSvg);
+          for (let i = 0; i < 3; i++) {
+            spawnFxBubble(clamClient.x + (i - 1) * 10, clamClient.y - i * 8, {
+              angle: -Math.PI / 2 + (Math.random() - 0.5) * 0.3,
+              speed: 55 + i * 20,
+              r: 6 + i * 2,
+              rainbow: false,
+              hue: 310
+            });
+          }
+        }
+        if (clamOpenAmount > 0) {
+          clamOpenAmount = Math.max(0, clamOpenAmount - dt * 0.42);
+        }
+        const lidAngle = -7 - Math.sin(Math.min(1, clamOpenAmount * 1.5) * Math.PI) * 38;
+        clamLid.setAttribute('transform', `translate(-34, 2) rotate(${lidAngle.toFixed(1)})`);
+        clamPearl.setAttribute('opacity', (0.45 + 0.55 * Math.sin(t * 3)).toFixed(2));
+    
+        // Swimming Small Fishes (continuous endless traversal)
+        fishes.forEach((f) => {
+          f.boost = Math.max(0, f.boost - dt * 220);
+          const vx = (f.speed + f.boost) * f.dir;
+          f.x += vx * dt;
+          f.y = f.baseY + Math.sin(t * 2.1 + f.phase) * 18;
+    
+          if (f.dir > 0 && f.x > VIEW_W + 320) {
+            f.x = -320 - Math.random() * 160;
+            f.baseY = 130 + Math.random() * 680;
+          } else if (f.dir < 0 && f.x < -320) {
+            f.x = VIEW_W + 320 + Math.random() * 160;
+            f.baseY = 130 + Math.random() * 680;
+          }
+    
+          let flipDeg = 0;
+          if (f.flipSpin > 0) {
+            f.flipSpin = Math.max(0, f.flipSpin - dt * 1.8);
+            flipDeg = (1 - f.flipSpin) * 360 * f.dir;
+          }
+          const tilt = Math.cos(t * 2.1 + f.phase) * 6 * f.dir;
+          const tailWag = 1 + Math.sin(t * (10 + f.boost * 0.05) + f.phase) * 0.22;
+    
+          f.g.setAttribute('transform', `translate(${f.x.toFixed(1)}, ${f.y.toFixed(1)}) rotate(${(tilt + flipDeg).toFixed(1)})`);
+          f.inner.setAttribute('transform', `scale(${(f.dir * f.scale).toFixed(3)}, ${f.scale.toFixed(3)})`);
+          f.tail.setAttribute('transform', `translate(-24, 0) scale(${tailWag.toFixed(2)}, 1) translate(24, 0)`);
+        });
+    
+        /* --- 2. Compute Rest Spine & Hit-Test Multi-Touch Pointers --- */
+        tentacles.forEach((tent) => {
+          tent.isTouchedNow = false;
+          const baseLen = tent.cfg.len + tent.beckonAmount * 58;
+          const anchorX = Math.cos(tent.rad) * tent.cfg.anchorR;
+          const anchorY = 40 + Math.sin(tent.rad) * (tent.cfg.anchorR * 0.78);
+    
+          for (let i = 0; i < NUM_PTS; i++) {
+            const u = i / (NUM_PTS - 1);
+            const curlOffset = u > 0.62 ? tent.cfg.curl * Math.pow((u - 0.62) / 0.38, 1.65) * 0.85 : 0;
+            const ang = tent.rad + curlOffset;
+            const r = u * baseLen;
+            tent.restPts[i].x = anchorX + Math.cos(ang) * r;
+            tent.restPts[i].y = anchorY + Math.sin(ang) * r;
+          }
+        });
+    
+        // Check every active pointer in octopusSpin's local coordinate system
+        const HIT_RADIUS_SQ = 68 * 68;
+        const HOLD_RADIUS_SQ = 88 * 88;
+    
+        pointers.forEach((ptr) => {
+          const localPt = clientToSvg(ptr.clientX, ptr.clientY, octopusSpin);
+          let hitAnyTentacle = false;
+    
+          tentacles.forEach((tent) => {
+            const threshSq = ptr.lockedTentacle === tent.idx ? HOLD_RADIUS_SQ : HIT_RADIUS_SQ;
+            let minDistSq = Infinity;
+    
+            // Check visible segments (from index 1 to tip) against BOTH current animated & rest spine
+            for (let i = 1; i < NUM_PTS - 1; i++) {
+              const dAnim = distToSegmentSq(
+                localPt.x, localPt.y,
+                tent.currentPts[i].x, tent.currentPts[i].y,
+                tent.currentPts[i + 1].x, tent.currentPts[i + 1].y
+              );
+              const dRest = distToSegmentSq(
+                localPt.x, localPt.y,
+                tent.restPts[i].x, tent.restPts[i].y,
+                tent.restPts[i + 1].x, tent.restPts[i + 1].y
+              );
+              const d = dAnim < dRest ? dAnim : dRest;
+              if (d < minDistSq) minDistSq = d;
+            }
+    
+            if (minDistSq <= threshSq) {
+              hitAnyTentacle = true;
+              ptr.lockedTentacle = tent.idx;
+              const wasActive = tent.tickleHold > 0.05;
+              tent.isTouchedNow = true;
+              tent.tickleHold = 0.34;
+              tent.rubAccum += ptr.speed;
+    
+              // Sound trigger: immediate on touch start, rhythmic while rubbing or holding
+              const cooldown = ptr.speed > 8 ? 0.17 : 0.44;
+              if ((!wasActive || ptr.justPressed || tent.rubAccum > 52 || (t - tent.lastPoyonTime > cooldown))) {
+                if (t - tent.lastPoyonTime > 0.13) {
+                  sound.playPoyon(tent.idx, ptr.speed * 0.05);
+                  tent.lastPoyonTime = t;
+                  tent.rubAccum = 0;
+    
+                  spawnSparkle(
+                    ptr.clientX + (Math.random() - 0.5) * 24,
+                    ptr.clientY + (Math.random() - 0.5) * 24,
+                    tent.hue,
+                    Math.random() < 0.5 ? 'heart' : 'star'
+                  );
+                  spawnFxBubble(ptr.clientX, ptr.clientY, {
+                    r: 6 + Math.random() * 9,
+                    rainbow: true,
+                    hue: tent.hue,
+                    speed: 55 + Math.random() * 85,
+                    maxLife: 1.2
+                  });
+                }
+              }
+            }
+          });
+    
+          // Also reward touching the round mochi head directly!
+          if (!hitAnyTentacle && ptr.justPressed) {
+            const headDistSq = localPt.x * localPt.x + (localPt.y + 10) * (localPt.y + 10);
+            if (headDistSq <= 178 * 178) {
+              headSquish = 1.0;
+              idleTimer = 0;
+              excitement = Math.min(1.0, excitement + 0.06);
+              sound.playHeadBoop();
+              for (let s = 0; s < 4; s++) {
+                spawnSparkle(ptr.clientX, ptr.clientY, 340 + s * 20, 'heart');
+              }
+            }
+          }
+    
+          ptr.justPressed = false;
+          ptr.speed *= 0.5;
+        });
+    
+        /* --- 3. Update Tentacle States, Rainbow Color Shift & Wiggle Curves --- */
+        activeTickleCount = 0;
+        tentacles.forEach((tent) => {
+          if (!tent.isTouchedNow) {
+            tent.tickleHold = Math.max(0, tent.tickleHold - dt);
+          }
+          const isTickled = tent.isTouchedNow || tent.tickleHold > 0;
+          if (isTickled) {
+            activeTickleCount++;
+            tent.tickleEnergy = Math.min(1, tent.tickleEnergy + dt * 9.5);
+            tent.rainbowMix = Math.min(1, tent.rainbowMix + dt * 4.5);
+            tent.hue = (tent.hue + dt * 195) % 360;
+          } else if (isDancing) {
+            tent.tickleEnergy = Math.min(1, tent.tickleEnergy + dt * 6.0);
+            tent.rainbowMix = Math.min(1, tent.rainbowMix + dt * 5.0);
+            tent.hue = (tent.hue + dt * 260) % 360;
+          } else {
+            tent.tickleEnergy = Math.max(0, tent.tickleEnergy - dt * 3.2);
+            tent.rainbowMix = Math.max(0, tent.rainbowMix - dt * 0.75);
+          }
+        });
+    
+        // Idle & Inviting Beckon Tentacle Logic
+        if (activeTickleCount > 0 || isDancing) {
+          idleTimer = 0;
+        } else {
+          idleTimer += dt;
+          if (idleTimer > 4.2 && Math.floor(idleTimer) % 9 === 0) {
+            beckonTargetIdx = (Math.floor(idleTimer / 9) % 2 === 0) ? 4 : 3;
+          }
+        }
+    
+        const shouldBeckon = (activeTickleCount === 0 && !isDancing && (t < 4.5 || idleTimer > 3.2));
+    
+        tentacles.forEach((tent) => {
+          const targetBeckon = (shouldBeckon && tent.idx === beckonTargetIdx) ? 1.0 : 0.0;
+          tent.beckonAmount += (targetBeckon - tent.beckonAmount) * Math.min(1, dt * 3.5);
+    
+          const e = tent.tickleEnergy;
+          tent.wigglePhase += dt * (2.2 + e * 15.5 + tent.beckonAmount * 3.6 + (isDancing ? 8.0 : 0));
+    
+          const baseLen = tent.cfg.len + tent.beckonAmount * 58 + (isDancing ? 24 : 0);
+          const anchorX = Math.cos(tent.rad) * tent.cfg.anchorR;
+          const anchorY = 40 + Math.sin(tent.rad) * (tent.cfg.anchorR * 0.78);
+    
+          let curX = anchorX;
+          let curY = anchorY;
+          tent.currentPts[0].x = curX;
+          tent.currentPts[0].y = curY;
+    
+          const segLen = baseLen / (NUM_PTS - 1);
+    
+          for (let i = 1; i < NUM_PTS; i++) {
+            const u = i / (NUM_PTS - 1);
+            const curlAngle = u > 0.60 ? tent.cfg.curl * Math.pow((u - 0.60) / 0.40, 1.65) * (1.05 - e * 0.25) : 0;
+    
+            // Gentle idle sea-current undulation at tips + beckoning wave + tickle wiggle
+            const idleSway = Math.sin(t * 2.0 - u * 3.2 + tent.idx * 0.8) * (0.06 + 0.18 * u * u);
+            const beckonWave = Math.sin(tent.wigglePhase * 1.15 - u * 4.5) * (0.34 * u * tent.beckonAmount);
+            const tickleWave = (
+              Math.sin(tent.wigglePhase - u * 6.8) * 0.46 +
+              Math.cos(tent.wigglePhase * 1.45 - u * 9.5) * 0.16
+            ) * Math.pow(u, 0.75) * e;
+            const dancePinwheel = isDancing ? Math.sin(t * 9 - u * 4 + tent.idx) * 0.28 * u : 0;
+    
+            const segAngle = tent.rad + curlAngle + idleSway + beckonWave + tickleWave + dancePinwheel;
+            curX += Math.cos(segAngle) * segLen;
+            curY += Math.sin(segAngle) * segLen;
+    
+            tent.currentPts[i].x = curX;
+            tent.currentPts[i].y = curY;
+          }
+    
+          // Render smooth spline path
+          const d = buildSmoothPath(tent.currentPts);
+          tent.outlinePath.setAttribute('d', d);
+          tent.mainPath.setAttribute('d', d);
+          tent.sheenPath.setAttribute('d', d);
+          tent.glowPath.setAttribute('d', d);
+    
+          // Update gradient coordinates & rainbow blend
+          const pStart = tent.currentPts[0];
+          const pEnd = tent.currentPts[NUM_PTS - 1];
+          tent.grad.setAttribute('x1', pStart.x.toFixed(1));
+          tent.grad.setAttribute('y1', pStart.y.toFixed(1));
+          tent.grad.setAttribute('x2', pEnd.x.toFixed(1));
+          tent.grad.setAttribute('y2', pEnd.y.toFixed(1));
+    
+          if (tent.rainbowMix > 0.01) {
+            const mix = tent.rainbowMix;
+            const h0 = tent.hue;
+            const h1 = (tent.hue + 55) % 360;
+            const h2 = (tent.hue + 115) % 360;
+            const sat = Math.round(86 + 12 * mix);
+            const l0 = Math.round(66 - 4 * mix);
+            const l1 = Math.round(70 - 2 * mix);
+            const l2 = Math.round(78 - 4 * mix);
+    
+            // Smoothly transition from coral pink (hue 342) to cycling rainbow hues
+            const blendHue = (targetH) => {
+              let diff = ((targetH - 342 + 540) % 360) - 180;
+              return (342 + diff * mix + 360) % 360;
+            };
+    
+            tent.stop0.setAttribute('stop-color', `hsl(${blendHue(h0).toFixed(0)}, ${sat}%, ${l0}%)`);
+            tent.stop1.setAttribute('stop-color', `hsl(${blendHue(h1).toFixed(0)}, ${sat}%, ${l1}%)`);
+            tent.stop2.setAttribute('stop-color', `hsl(${blendHue(h2).toFixed(0)}, ${sat}%, ${l2}%)`);
+            tent.outlinePath.setAttribute('stroke', `hsl(${blendHue(h0).toFixed(0)}, 72%, 44%)`);
+            tent.glowPath.setAttribute('stroke', `hsl(${h1.toFixed(0)}, 96%, 68%)`);
+            tent.glowPath.setAttribute('opacity', (mix * 0.42).toFixed(2));
+          } else {
+            tent.stop0.setAttribute('stop-color', '#ff6392');
+            tent.stop1.setAttribute('stop-color', '#ff7aa8');
+            tent.stop2.setAttribute('stop-color', '#ffa3c2');
+            tent.outlinePath.setAttribute('stroke', '#d62f67');
+            tent.glowPath.setAttribute('opacity', '0');
+          }
+    
+          // Extra prominence when beckoning
+          const widthBoost = 1 + tent.beckonAmount * 0.12 + e * 0.06;
+          tent.mainPath.setAttribute('stroke-width', (47 * widthBoost).toFixed(1));
+          tent.outlinePath.setAttribute('stroke-width', (58 * widthBoost).toFixed(1));
+    
+          // Place cute marshmallow polka-dot pads along underside of curve
+          const padIndices = [3, 4, 6, 7, 9];
+          const sideSign = tent.cfg.curl >= 0 ? 1 : -1;
+          tent.pads.forEach((dot, idxPad) => {
+            const pi = padIndices[idxPad];
+            const prev = tent.currentPts[pi - 1];
+            const next = tent.currentPts[pi + 1];
+            const tx = next.x - prev.x;
+            const ty = next.y - prev.y;
+            const len = Math.hypot(tx, ty) || 1;
+            const nx = (-ty / len) * sideSign;
+            const ny = (tx / len) * sideSign;
+            const offset = 10 * widthBoost;
+            dot.setAttribute('cx', (tent.currentPts[pi].x + nx * offset).toFixed(1));
+            dot.setAttribute('cy', (tent.currentPts[pi].y + ny * offset).toFixed(1));
+            if (tent.rainbowMix > 0.15) {
+              dot.setAttribute('fill', `hsl(${((tent.hue + 40) % 360).toFixed(0)}, 100%, 90%)`);
+            } else {
+              dot.setAttribute('fill', '#ffd6e6');
+            }
+          });
+        });
+    
+        // Update pulsing invitation rings around the beckoning tentacle tip
+        const beckoner = tentacles[beckonTargetIdx];
+        if (beckoner && beckoner.beckonAmount > 0.05) {
+          const tip = beckoner.currentPts[NUM_PTS - 1];
+          beckonRings.forEach((ring, idxRing) => {
+            const cycle = (t * 0.85 + idxRing / 3) % 1;
+            const r = 18 + cycle * 56;
+            const alpha = (1 - cycle) * 0.65 * beckoner.beckonAmount;
+            ring.setAttribute('cx', tip.x.toFixed(1));
+            ring.setAttribute('cy', tip.y.toFixed(1));
+            ring.setAttribute('r', r.toFixed(1));
+            ring.setAttribute('opacity', alpha.toFixed(2));
+          });
+        } else {
+          beckonRings.forEach((ring) => ring.setAttribute('opacity', '0'));
+        }
+    
+        /* --- 4. Excitement Gauge, Rising Laughter & Climax Dance Choreography --- */
+        if (!isDancing) {
+          if (activeTickleCount > 0) {
+            // Gain excitement faster with more tentacles tickled simultaneously
+            const fillRate = 0.13 + Math.pow(activeTickleCount, 1.18) * 0.075;
+            excitement = Math.min(1.0, excitement + dt * fillRate);
+    
+            // Periodic rising-pitch giggles while being tickled!
+            const giggleInterval = Math.max(0.36, 0.78 - activeTickleCount * 0.055);
+            if (t - lastGiggleTime > giggleInterval) {
+              sound.playGiggle(activeTickleCount);
+              lastGiggleTime = t;
+    
+              const mouthClient = svgToClient(0, -10, octopusSpin);
+              spawnFxBubble(mouthClient.x + (Math.random() - 0.5) * 40, mouthClient.y, {
+                r: 6 + Math.random() * 8,
+                rainbow: true,
+                hue: (activeTickleCount * 45) % 360
+              });
+            }
+    
+            // Climax trigger: All 8 tentacles simultaneously OR excitement meter full!
+            if (activeTickleCount >= 8 || excitement >= 0.999) {
+              triggerRainbowDance();
+            }
+          } else {
+            excitement = Math.max(0, excitement - dt * 0.075);
+          }
+        } else {
+          // Climax Rainbow Dance Update!
+          danceTimer += dt;
+          const p = Math.min(1, danceTimer / DANCE_DURATION);
+    
+          // Smooth 3 full 360-degree joyous spins (1080 deg) with ease-in-out
+          const ease = p < 0.5
+            ? 4 * p * p * p
+            : 1 - Math.pow(-2 * p + 2, 3) / 2;
+          danceSpinDeg = ease * 1080;
+    
+          // Vortex blossoms quickly and fades gracefully at end of dance
+          if (p < 0.14) vortexFade = p / 0.14;
+          else if (p > 0.78) vortexFade = Math.max(0, (1 - p) / 0.22);
+          else vortexFade = 1.0;
+    
+          // Continuous stream of rainbow bubbles & stars while spinning!
+          danceStreamAccum += dt;
+          if (danceStreamAccum > 0.045 && p < 0.86) {
+            danceStreamAccum = 0;
+            const centerClient = svgToClient(0, 25, octopusSpin);
+            const spiralAng = t * 11;
+            for (let k = 0; k < 2; k++) {
+              const a = spiralAng + k * Math.PI;
+              const hue = ((t * 240) + k * 180) % 360;
+              spawnFxBubble(
+                centerClient.x + Math.cos(a) * 45,
+                centerClient.y + Math.sin(a) * 45,
+                {
+                  angle: a,
+                  speed: 140 + Math.random() * 160,
+                  r: 8 + Math.random() * 14,
+                  rainbow: true,
+                  hue,
+                  maxLife: 1.8
+                }
+              );
+            }
+            if (Math.random() < 0.55) {
+              spawnSparkle(
+                centerClient.x + (Math.random() - 0.5) * 140,
+                centerClient.y + (Math.random() - 0.5) * 140,
+                (t * 300) % 360,
+                Math.random() < 0.5 ? 'heart' : 'star'
+              );
+            }
+          }
+    
+          // Midway celebratory giggle
+          if (danceTimer > 1.8 && t - lastGiggleTime > 1.1 && p < 0.8) {
+            sound.playGiggle(8);
+            lastGiggleTime = t;
+          }
+    
+          excitement = Math.max(0, 1 - p);
+    
+          if (danceTimer >= DANCE_DURATION) {
+            isDancing = false;
+            danceSpinDeg = 0;
+            vortexFade = 0;
+            excitement = 0;
+          }
+        }
+    
+        // Animate Rainbow Vortex SVG
+        if (vortexFade > 0.005) {
+          const vScale = 0.25 + vortexFade * 1.15 + Math.sin(t * 6) * 0.06;
+          const vRot = (t * 165) % 360;
+          vortexGroup.setAttribute('opacity', (vortexFade * 0.85).toFixed(2));
+          vortexGroup.setAttribute('transform', `translate(${OCTO_CX}, ${OCTO_CY + 25}) rotate(${vRot.toFixed(1)}) scale(${vScale.toFixed(3)})`);
+        } else {
+          vortexGroup.setAttribute('opacity', '0');
+        }
+    
+        /* --- 5. Octopus Body Breathing, Shake, Blink & Facial Expressions --- */
+        headSquish = Math.max(0, headSquish - dt * 3.2);
+    
+        // Idle breathing + excitement bounce + head-boop squish
+        const breath = Math.sin(t * 1.85);
+        const jiggleFreq = 7.5 + activeTickleCount * 2.4;
+        const jiggleAmp = activeTickleCount > 0 ? (4 + activeTickleCount * 3.4) : 0;
+    
+        const danceHopX = isDancing ? Math.sin(t * 5.2) * 55 : 0;
+        const danceHopY = isDancing ? Math.sin(t * 10.4) * 34 : 0;
+    
+        const bodyOffsetX = Math.sin(t * jiggleFreq) * jiggleAmp + danceHopX;
+        const bodyOffsetY = breath * 8 + Math.cos(t * jiggleFreq * 1.3) * (jiggleAmp * 0.65) + danceHopY;
+        const bodyTilt = isDancing
+          ? 0
+          : Math.sin(t * (activeTickleCount > 0 ? jiggleFreq * 0.5 : 0.9)) * (2.2 + activeTickleCount * 1.5);
+    
+        const scaleX = 1 + breath * 0.024 + headSquish * 0.11 + (activeTickleCount > 0 ? Math.sin(t * 16) * 0.025 : 0);
+        const scaleY = 1 - breath * 0.020 - headSquish * 0.09 + (activeTickleCount > 0 ? Math.cos(t * 16) * 0.025 : 0);
+    
+        octopusAnchor.setAttribute(
+          'transform',
+          `translate(${(OCTO_CX + bodyOffsetX).toFixed(1)}, ${(OCTO_CY + bodyOffsetY).toFixed(1)})`
+        );
+        octopusSpin.setAttribute(
+          'transform',
+          `rotate(${(danceSpinDeg + bodyTilt).toFixed(1)}, 0, 28)`
+        );
+        octoHead.setAttribute(
+          'transform',
+          `scale(${scaleX.toFixed(3)}, ${scaleY.toFixed(3)})`
+        );
+    
+        // Flower bobs joyfully on head
+        const flowerWobble = 16 + Math.sin(t * (isDancing || activeTickleCount > 0 ? 12 : 2.4)) * (isDancing || activeTickleCount > 0 ? 14 : 4);
+        headFlower.setAttribute('transform', `translate(98, -124) rotate(${flowerWobble.toFixed(1)})`);
+    
+        // Aura brightness
+        const auraScale = 0.95 + excitement * 0.28 + (isDancing ? 0.25 : 0);
+        octoAura.setAttribute('r', (265 * auraScale).toFixed(1));
+        octoAura.setAttribute('opacity', (0.26 + excitement * 0.45 + (isDancing ? 0.25 : 0)).toFixed(2));
+    
+        // Blinking when calm / lightly tickled
+        blinkTimer -= dt;
+        if (blinkTimer <= 0 && !isBlinking) {
+          isBlinking = true;
+          blinkProgress = 0;
+          blinkTimer = Math.random() < 0.22 ? 0.28 : (2.4 + Math.random() * 3.0);
+        }
+        if (isBlinking) {
+          blinkProgress += dt / 0.16;
+          if (blinkProgress >= 1) {
+            isBlinking = false;
+            blinkProgress = 0;
+          }
+        }
+    
+        const showHappyCrescentEyes = isDancing || activeTickleCount >= 2 || headSquish > 0.35;
+        if (showHappyCrescentEyes) {
+          eyeLOpen.setAttribute('display', 'none');
+          eyeROpen.setAttribute('display', 'none');
+          eyeLHappy.setAttribute('display', 'inline');
+          eyeRHappy.setAttribute('display', 'inline');
+        } else {
+          eyeLHappy.setAttribute('display', 'none');
+          eyeRHappy.setAttribute('display', 'none');
+          eyeLOpen.setAttribute('display', 'inline');
+          eyeROpen.setAttribute('display', 'inline');
+    
+          const blinkScaleY = isBlinking ? Math.max(0.08, Math.abs(Math.cos(blinkProgress * Math.PI))) : 1;
+          eyeLOpen.setAttribute('transform', `scale(1, ${blinkScaleY.toFixed(3)})`);
+          eyeROpen.setAttribute('transform', `scale(1, ${blinkScaleY.toFixed(3)})`);
+        }
+    
+        // Rosy cheeks glow brighter with tickling
+        const cheekScale = 1 + excitement * 0.26 + (activeTickleCount > 0 ? 0.12 : 0);
+        cheekL.setAttribute('rx', (34 * cheekScale).toFixed(1));
+        cheekR.setAttribute('rx', (34 * cheekScale).toFixed(1));
+    
+        // Mouth: calm cute smile vs laughing bouncy open mouth
+        const isLaughing = isDancing || activeTickleCount >= 1 || headSquish > 0.25;
+        if (isLaughing) {
+          mouthCalm.setAttribute('display', 'none');
+          mouthLaugh.setAttribute('display', 'inline');
+          const laughPulse = 0.78 + Math.abs(Math.sin(t * (10 + activeTickleCount * 1.4))) * (0.32 + activeTickleCount * 0.08 + (isDancing ? 0.25 : 0));
+          const mouthW = 0.92 + Math.min(0.35, activeTickleCount * 0.045 + (isDancing ? 0.22 : 0));
+          mouthLaugh.setAttribute('transform', `scale(${mouthW.toFixed(2)}, ${laughPulse.toFixed(2)})`);
+        } else {
+          mouthLaugh.setAttribute('display', 'none');
+          mouthCalm.setAttribute('display', 'inline');
+        }
+    
+        /* --- 6. Update Wordless Excitement Tiara Meter --- */
+        const displayGauge = isDancing ? 1.0 : Math.max(excitement, activeTickleCount / 8);
+        const dashOffset = 490 * (1 - Math.min(1, displayGauge));
+        meterFillArc.setAttribute('stroke-dashoffset', dashOffset.toFixed(1));
+    
+        meterGems.forEach((gem, idx) => {
+          const threshold = (idx + 0.6) / 8;
+          const lit = isDancing || tentacles[idx].tickleEnergy > 0.2 || displayGauge >= threshold;
+          gem.pulse += (lit ? 1 : -1) * dt * 7;
+          gem.pulse = Math.max(0, Math.min(1, gem.pulse));
+    
+          const s = 1 + gem.pulse * 0.28 + (isDancing ? Math.sin(t * 12 + idx) * 0.14 : 0);
+          gem.g.setAttribute('transform', `translate(${gem.baseX.toFixed(1)}, ${gem.baseY.toFixed(1)}) scale(${s.toFixed(2)})`);
+          gem.fillHeart.setAttribute('opacity', (0.22 + gem.pulse * 0.78).toFixed(2));
+          gem.halo.setAttribute('opacity', (gem.pulse * 0.42).toFixed(2));
+        });
+    
+        /* --- 7. Render Background & Foreground Particle Canvases --- */
+        ambientSpawnAccum += dt;
+        if (ambientSpawnAccum >= 0.20) {
+          ambientSpawnAccum = 0;
+          spawnAmbientBubble(false);
+        }
+    
+        bgCtx.clearRect(0, 0, canvasW, canvasH);
+        for (let i = bgBubbles.length - 1; i >= 0; i--) {
+          const b = bgBubbles[i];
+          b.y -= b.vy * dt;
+          const drawX = b.x + Math.sin(t * b.wobbleFreq + b.phase) * b.wobbleAmp;
+    
+          if (b.y < -30) {
+            bgBubbles.splice(i, 1);
+            continue;
+          }
+    
+          bgCtx.save();
+          bgCtx.globalAlpha = b.alpha;
+          bgCtx.strokeStyle = '#e3faff';
+          bgCtx.lineWidth = 1.6;
+          bgCtx.fillStyle = 'rgba(210, 248, 255, 0.16)';
+          bgCtx.beginPath();
+          bgCtx.arc(drawX, b.y, b.r, 0, Math.PI * 2);
+          bgCtx.fill();
+          bgCtx.stroke();
+    
+          // Specular bubble highlight dot
+          bgCtx.fillStyle = '#ffffff';
+          bgCtx.beginPath();
+          bgCtx.arc(drawX - b.r * 0.34, b.y - b.r * 0.34, Math.max(1.4, b.r * 0.24), 0, Math.PI * 2);
+          bgCtx.fill();
+          bgCtx.restore();
+        }
+    
+        fxCtx.clearRect(0, 0, canvasW, canvasH);
+    
+        // Touch ripples
+        for (let i = touchRipples.length - 1; i >= 0; i--) {
+          const rp = touchRipples[i];
+          rp.life += dt;
+          if (rp.life >= rp.maxLife) {
+            touchRipples.splice(i, 1);
+            continue;
+          }
+          const prog = rp.life / rp.maxLife;
+          const radius = rp.r + (rp.maxR - rp.r) * prog;
+          fxCtx.save();
+          fxCtx.globalAlpha = (1 - prog) * 0.65;
+          fxCtx.strokeStyle = `hsl(${rp.hue.toFixed(0)}, 95%, 78%)`;
+          fxCtx.lineWidth = 3.5 * (1 - prog * 0.5);
+          fxCtx.beginPath();
+          fxCtx.arc(rp.x, rp.y, radius, 0, Math.PI * 2);
+          fxCtx.stroke();
+          fxCtx.restore();
+        }
+    
+        // Foreground & Rainbow Burst Bubbles
+        for (let i = fxBubbles.length - 1; i >= 0; i--) {
+          const b = fxBubbles[i];
+          b.life += dt;
+          if (b.life >= b.maxLife || b.y < -40) {
+            fxBubbles.splice(i, 1);
+            continue;
+          }
+          b.vx *= Math.pow(0.28, dt);
+          b.vy = b.vy * Math.pow(0.35, dt) - 62 * dt; // Buoyancy upward
+          b.x += (b.vx + Math.sin(t * 3.5 + b.phase) * 24) * dt;
+          b.y += b.vy * dt;
+    
+          const prog = b.life / b.maxLife;
+          const alpha = prog < 0.12 ? prog / 0.12 : (1 - Math.pow(prog, 1.8));
+          const hue = (b.hue + b.life * 90) % 360;
+    
+          fxCtx.save();
+          fxCtx.globalAlpha = Math.max(0, alpha * 0.88);
+          fxCtx.strokeStyle = b.rainbow ? `hsl(${hue.toFixed(0)}, 98%, 76%)` : '#e8fbff';
+          fxCtx.fillStyle = b.rainbow ? `hsla(${hue.toFixed(0)}, 95%, 72%, 0.26)` : 'rgba(230, 252, 255, 0.24)';
+          fxCtx.lineWidth = 2.2;
+          fxCtx.beginPath();
+          fxCtx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+          fxCtx.fill();
+          fxCtx.stroke();
+    
+          fxCtx.fillStyle = '#ffffff';
+          fxCtx.beginPath();
+          fxCtx.arc(b.x - b.r * 0.34, b.y - b.r * 0.34, Math.max(1.8, b.r * 0.26), 0, Math.PI * 2);
+          fxCtx.fill();
+          fxCtx.restore();
+        }
+    
+        // Sparkle Stars & Hearts
+        for (let i = fxSparkles.length - 1; i >= 0; i--) {
+          const sp = fxSparkles[i];
+          sp.life += dt;
+          if (sp.life >= sp.maxLife) {
+            fxSparkles.splice(i, 1);
+            continue;
+          }
+          sp.vx *= Math.pow(0.25, dt);
+          sp.vy = sp.vy * Math.pow(0.3, dt) - 25 * dt;
+          sp.x += sp.vx * dt;
+          sp.y += sp.vy * dt;
+          sp.rot += sp.vRot * dt;
+    
+          const prog = sp.life / sp.maxLife;
+          const scale = prog < 0.2 ? prog / 0.2 : (1 - (prog - 0.2) / 0.8);
+    
+          fxCtx.save();
+          fxCtx.translate(sp.x, sp.y);
+          fxCtx.rotate(sp.rot);
+          fxCtx.scale(scale, scale);
+          fxCtx.globalAlpha = Math.max(0, 1 - prog * 0.85);
+          fxCtx.fillStyle = `hsl(${sp.hue.toFixed(0)}, 98%, 72%)`;
+          fxCtx.strokeStyle = '#ffffff';
+          fxCtx.lineWidth = 1.8;
+    
+          if (sp.kind === 'heart') {
+            const s = sp.size * 0.085;
+            fxCtx.beginPath();
+            fxCtx.moveTo(0, 10 * s);
+            fxCtx.bezierCurveTo(-13 * s, 1 * s, -15 * s, -9 * s, -7 * s, -12 * s);
+            fxCtx.bezierCurveTo(-2 * s, -14 * s, 0, -10 * s, 0, -7 * s);
+            fxCtx.bezierCurveTo(0, -10 * s, 2 * s, -14 * s, 7 * s, -12 * s);
+            fxCtx.bezierCurveTo(15 * s, -9 * s, 13 * s, 1 * s, 0, 10 * s);
+            fxCtx.closePath();
+            fxCtx.fill();
+            fxCtx.stroke();
+          } else {
+            const outer = sp.size;
+            const inner = sp.size * 0.45;
+            fxCtx.beginPath();
+            for (let k = 0; k < 10; k++) {
+              const r = k % 2 === 0 ? outer : inner;
+              const a = (k * Math.PI) / 5 - Math.PI / 2;
+              const px = Math.cos(a) * r;
+              const py = Math.sin(a) * r;
+              if (k === 0) fxCtx.moveTo(px, py);
+              else fxCtx.lineTo(px, py);
+            }
+            fxCtx.closePath();
+            fxCtx.fill();
+            fxCtx.stroke();
+          }
+          fxCtx.restore();
+        }
+    
+        requestAnimationFrame(update);
+      }
+    
+      requestAnimationFrame(update);
+    })();
+    </script>
+    </body>
+    </html>
+    
