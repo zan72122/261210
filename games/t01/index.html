@@ -1,0 +1,1935 @@
+    <!DOCTYPE html>
+    <html lang="ja">
+    <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title></title>
+    <style>
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+        user-select: none;
+        -webkit-user-select: none;
+        -webkit-touch-callout: none;
+        -webkit-tap-highlight-color: transparent;
+      }
+    
+      html, body {
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: #dff6ff;
+        touch-action: none;
+        overscroll-behavior: none;
+      }
+    
+      #stage-wrap {
+        position: fixed;
+        inset: 0;
+        width: 100vw;
+        height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+      }
+    
+      #game-svg {
+        width: 100%;
+        height: 100%;
+        display: block;
+        touch-action: none;
+        cursor: none;
+      }
+    
+      .animal-nav-dot {
+        cursor: pointer;
+        transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+        transform-box: fill-box;
+        transform-origin: center;
+      }
+    
+      .animal-nav-dot:active {
+        transform: scale(0.9);
+      }
+    </style>
+    </head>
+    <body>
+    <div id="stage-wrap">
+      <svg id="game-svg" viewBox="0 0 1200 860" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#bceaff"/>
+            <stop offset="58%" stop-color="#e9fbff"/>
+            <stop offset="100%" stop-color="#fff8e8"/>
+          </linearGradient>
+    
+          <radialGradient id="sunGlow" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#fff6a8" stop-opacity="0.95"/>
+            <stop offset="55%" stop-color="#ffe57f" stop-opacity="0.45"/>
+            <stop offset="100%" stop-color="#ffe57f" stop-opacity="0"/>
+          </radialGradient>
+    
+          <linearGradient id="hillBackGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#a8e890"/>
+            <stop offset="100%" stop-color="#7dcf6b"/>
+          </linearGradient>
+    
+          <linearGradient id="hillMidGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#8ee377"/>
+            <stop offset="100%" stop-color="#5ec254"/>
+          </linearGradient>
+    
+          <linearGradient id="meadowGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#7be068"/>
+            <stop offset="45%" stop-color="#5cc84f"/>
+            <stop offset="100%" stop-color="#45ae3f"/>
+          </linearGradient>
+    
+          <radialGradient id="cushionGrad" cx="50%" cy="42%" r="55%">
+            <stop offset="0%" stop-color="#fffdf9"/>
+            <stop offset="72%" stop-color="#ffe4ef"/>
+            <stop offset="100%" stop-color="#f8bfd6"/>
+          </radialGradient>
+    
+          <radialGradient id="shadowGrad" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#2b6e28" stop-opacity="0.32"/>
+            <stop offset="100%" stop-color="#2b6e28" stop-opacity="0"/>
+          </radialGradient>
+    
+          <radialGradient id="cheekGrad" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#ff6b9d" stop-opacity="0.75"/>
+            <stop offset="100%" stop-color="#ff6b9d" stop-opacity="0"/>
+          </radialGradient>
+    
+          <radialGradient id="bellyGlowGrad" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#fff7b2" stop-opacity="0.75"/>
+            <stop offset="60%" stop-color="#ffb8d9" stop-opacity="0.35"/>
+            <stop offset="100%" stop-color="#ffb8d9" stop-opacity="0"/>
+          </radialGradient>
+    
+          <linearGradient id="gaugeFillGrad" x1="0" y1="1" x2="0" y2="0">
+            <stop offset="0%" stop-color="#ff85b3"/>
+            <stop offset="50%" stop-color="#ffa94d"/>
+            <stop offset="100%" stop-color="#ffe066"/>
+          </linearGradient>
+    
+          <linearGradient id="gaugeBgGrad" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="#ffffff" stop-opacity="0.88"/>
+            <stop offset="100%" stop-color="#fff0f6" stop-opacity="0.88"/>
+          </linearGradient>
+    
+          <linearGradient id="featherGrad" x1="0" y1="1" x2="1" y2="0">
+            <stop offset="0%" stop-color="#fff9db"/>
+            <stop offset="45%" stop-color="#ffd6e7"/>
+            <stop offset="80%" stop-color="#ffffff"/>
+            <stop offset="100%" stop-color="#c5f6fa"/>
+          </linearGradient>
+    
+          <clipPath id="gaugeClip">
+            <rect x="92" y="190" width="52" height="450" rx="26" ry="26"/>
+          </clipPath>
+    
+          <filter id="softDrop" x="-20%" y="-20%" width="140%" height="140%">
+            <feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#2a5c24" flood-opacity="0.18"/>
+          </filter>
+    
+          <filter id="featherShadow" x="-30%" y="-30%" width="160%" height="160%">
+            <feDropShadow dx="0" dy="10" stdDeviation="8" flood-color="#5c3b6e" flood-opacity="0.22"/>
+          </filter>
+        </defs>
+    
+        <!-- Sky & Sun -->
+        <rect x="-200" y="-100" width="1600" height="1060" fill="url(#skyGrad)"/>
+    
+        <g id="sun-layer" transform="translate(1030, 130)">
+          <circle id="sun-aura" cx="0" cy="0" r="115" fill="url(#sunGlow)"/>
+          <g id="sun-rays"></g>
+          <circle cx="0" cy="0" r="52" fill="#ffe066"/>
+          <circle cx="-14" cy="-12" r="10" fill="#fff9db" opacity="0.7"/>
+        </g>
+    
+        <!-- Moving Clouds -->
+        <g id="clouds-layer"></g>
+    
+        <!-- Distant Hills -->
+        <path d="M -200 600 Q 180 465 560 565 T 1400 540 L 1400 960 L -200 960 Z" fill="url(#hillBackGrad)"/>
+        <path d="M -200 645 Q 320 530 760 615 T 1400 590 L 1400 960 L -200 960 Z" fill="url(#hillMidGrad)"/>
+    
+        <!-- Foreground Meadow -->
+        <path d="M -200 680 Q 600 610 1400 680 L 1400 980 L -200 980 Z" fill="url(#meadowGrad)"/>
+    
+        <!-- Back Grass & Flowers -->
+        <g id="meadow-decor-back"></g>
+    
+        <!-- Cozy Cushion Mat -->
+        <g id="mat-layer" transform="translate(620, 710)">
+          <ellipse cx="0" cy="24" rx="285" ry="72" fill="url(#shadowGrad)"/>
+          <ellipse cx="0" cy="0" rx="260" ry="64" fill="url(#cushionGrad)" stroke="#ffffff" stroke-width="8"/>
+          <ellipse cx="0" cy="-4" rx="220" ry="48" fill="none" stroke="#ffd0e2" stroke-width="4" stroke-dasharray="16 14"/>
+        </g>
+    
+        <!-- Animal Stage -->
+        <g id="animal-stage" transform="translate(620, 535)">
+          <ellipse id="animal-ground-shadow" cx="0" cy="175" rx="165" ry="38" fill="url(#shadowGrad)"/>
+          <g id="animal-enter-wrap">
+            <g id="animal-roll-wrap">
+              <g id="animal-wiggle-wrap">
+                <g id="animal-root"></g>
+              </g>
+            </g>
+          </g>
+        </g>
+    
+        <!-- Foreground Grass & Butterflies -->
+        <g id="meadow-decor-front"></g>
+        <g id="butterflies-layer"></g>
+    
+        <!-- Particles Layer (Hearts, Stars, Sparkles) -->
+        <g id="particles-layer"></g>
+    
+        <!-- Wordless Animal Progress Icons (Top Center) -->
+        <g id="animal-progress-bar" transform="translate(620, 58)"></g>
+    
+        <!-- Wordless Tickle Meter (Left Side) -->
+        <g id="gauge-ui" filter="url(#softDrop)">
+          <rect x="82" y="180" width="72" height="470" rx="36" ry="36" fill="url(#gaugeBgGrad)" stroke="#ffffff" stroke-width="7"/>
+          <g clip-path="url(#gaugeClip)">
+            <rect x="92" y="190" width="52" height="450" fill="#ffeef5"/>
+            <rect id="gauge-fill-rect" x="92" y="640" width="52" height="0" fill="url(#gaugeFillGrad)"/>
+            <ellipse id="gauge-wave-top" cx="118" cy="640" rx="28" ry="8" fill="#fff3bf" opacity="0.8"/>
+          </g>
+          <rect x="92" y="190" width="52" height="450" rx="26" ry="26" fill="none" stroke="#ffc9de" stroke-width="3"/>
+    
+          <!-- Stage 1 Marker (28%) -->
+          <g id="marker-stage-1" transform="translate(118, 514)">
+            <line x1="-26" y1="0" x2="26" y2="0" stroke="#ffffff" stroke-width="4" stroke-dasharray="6 5"/>
+            <circle cx="42" cy="0" r="16" fill="#ffffff" stroke="#ffc2d9" stroke-width="3"/>
+            <path id="marker-icon-1" d="M42,-9 L45,-2 L52,-2 L46,3 L48,10 L42,6 L36,10 L38,3 L32,-2 L39,-2 Z" fill="#ffd8e6"/>
+          </g>
+    
+          <!-- Stage 2 Marker (62%) -->
+          <g id="marker-stage-2" transform="translate(118, 361)">
+            <line x1="-26" y1="0" x2="26" y2="0" stroke="#ffffff" stroke-width="4" stroke-dasharray="6 5"/>
+            <circle cx="42" cy="0" r="18" fill="#ffffff" stroke="#ffc2d9" stroke-width="3"/>
+            <path id="marker-icon-2" d="M42,-11 L45.5,-3 L54,-3 L47,2.5 L49.5,11 L42,6 L34.5,11 L37,2.5 L30,-3 L38.5,-3 Z" fill="#ffd8e6"/>
+          </g>
+    
+          <!-- Top Crown Heart Icon (Stage 3 = 100%) -->
+          <g id="marker-stage-3" transform="translate(118, 168)">
+            <circle cx="0" cy="0" r="34" fill="#ffffff" stroke="#ffb3d0" stroke-width="5"/>
+            <path id="gauge-top-heart" d="M 0 16 C -22 2 -24 -15 -11 -20 C -4 -23 0 -16 0 -12 C 0 -16 4 -23 11 -20 C 24 -15 22 2 0 16 Z" fill="#ff6b9d"/>
+            <circle cx="-8" cy="-12" r="3.5" fill="#ffffff" opacity="0.7"/>
+          </g>
+        </g>
+    
+        <!-- Feather Cursor / Guide -->
+        <g id="feather-layer" filter="url(#featherShadow)" pointer-events="none">
+          <g id="feather-glow-ring" opacity="0.8">
+            <circle cx="0" cy="0" r="26" fill="url(#bellyGlowGrad)"/>
+          </g>
+          <g id="feather-graphic">
+            <!-- Feather Plume Tip at (0,0), extending down-right -->
+            <path id="feather-plume" d="M 0 0
+              C 18 -26, 62 -34, 108 -14
+              L 96 -6
+              L 116 -6
+              C 132 2, 146 14, 156 28
+              C 136 38, 114 42, 90 38
+              L 98 30
+              L 80 35
+              C 48 34, 20 20, 0 0 Z"
+              fill="url(#featherGrad)" stroke="#ffffff" stroke-width="3.5" stroke-linejoin="round"/>
+            <!-- Feather Soft Inner Tint -->
+            <path d="M 8 2 C 32 -14, 76 -16, 126 16 C 84 26, 38 20, 8 2 Z" fill="#ffdeeb" opacity="0.55"/>
+            <!-- Feather Quill -->
+            <path d="M 2 1 Q 78 6 178 44" fill="none" stroke="#fff5f8" stroke-width="6" stroke-linecap="round"/>
+            <path d="M 2 1 Q 78 6 178 44" fill="none" stroke="#f3a6c8" stroke-width="2.5" stroke-linecap="round"/>
+            <!-- Cute Ribbon on Quill -->
+            <g transform="translate(142, 30) rotate(20)">
+              <ellipse cx="-8" cy="-5" rx="9" ry="5" fill="#ff85b3" transform="rotate(-20 -8 -5)"/>
+              <ellipse cx="8" cy="5" rx="9" ry="5" fill="#ff85b3" transform="rotate(-20 8 5)"/>
+              <circle cx="0" cy="0" r="4.5" fill="#ffe066"/>
+            </g>
+          </g>
+        </g>
+      </svg>
+    </div>
+    
+    <script>
+    (() => {
+      'use strict';
+    
+      const SVG_NS = 'http://www.w3.org/2000/svg';
+      const svg = document.getElementById('game-svg');
+      const animalRoot = document.getElementById('animal-root');
+      const animalEnterWrap = document.getElementById('animal-enter-wrap');
+      const animalRollWrap = document.getElementById('animal-roll-wrap');
+      const animalWiggleWrap = document.getElementById('animal-wiggle-wrap');
+      const animalShadow = document.getElementById('animal-ground-shadow');
+      const particlesLayer = document.getElementById('particles-layer');
+      const cloudsLayer = document.getElementById('clouds-layer');
+      const butterfliesLayer = document.getElementById('butterflies-layer');
+      const meadowBack = document.getElementById('meadow-decor-back');
+      const meadowFront = document.getElementById('meadow-decor-front');
+      const sunRaysGroup = document.getElementById('sun-rays');
+      const sunAura = document.getElementById('sun-aura');
+      const progressBar = document.getElementById('animal-progress-bar');
+    
+      const gaugeFillRect = document.getElementById('gauge-fill-rect');
+      const gaugeWaveTop = document.getElementById('gauge-wave-top');
+      const markerIcon1 = document.getElementById('marker-icon-1');
+      const markerIcon2 = document.getElementById('marker-icon-2');
+      const markerStage1 = document.getElementById('marker-stage-1');
+      const markerStage2 = document.getElementById('marker-stage-2');
+      const markerStage3 = document.getElementById('marker-stage-3');
+    
+      const featherLayer = document.getElementById('feather-layer');
+      const featherGraphic = document.getElementById('feather-graphic');
+      const featherGlowRing = document.getElementById('feather-glow-ring');
+    
+      function el(tag, attrs = {}, parent = null) {
+        const node = document.createElementNS(SVG_NS, tag);
+        for (const [k, v] of Object.entries(attrs)) {
+          node.setAttribute(k, String(v));
+        }
+        if (parent) parent.appendChild(node);
+        return node;
+      }
+    
+      /* =========================================================================
+         WebAudio Synthesizer (All sound effects synthesized without external files)
+         ========================================================================= */
+      const Sound = (() => {
+        let ctx = null;
+        let noiseBuffer = null;
+        let unlocked = false;
+        let lastSwishTime = 0;
+        let lastGiggleTime = 0;
+    
+        function ensureContext() {
+          if (!ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (!AudioCtx) return null;
+            ctx = new AudioCtx();
+            createNoiseBuffer();
+          }
+          if (ctx.state === 'suspended') {
+            ctx.resume().catch(() => {});
+          }
+          if (!unlocked && ctx) {
+            try {
+              const silent = ctx.createBuffer(1, 1, 22050);
+              const src = ctx.createBufferSource();
+              src.buffer = silent;
+              src.connect(ctx.destination);
+              src.start(0);
+              unlocked = true;
+            } catch (_) {}
+          }
+          return ctx;
+        }
+    
+        function createNoiseBuffer() {
+          if (!ctx) return;
+          const sampleRate = ctx.sampleRate;
+          const length = Math.floor(sampleRate * 1.2);
+          noiseBuffer = ctx.createBuffer(1, length, sampleRate);
+          const data = noiseBuffer.getChannelData(0);
+          let b0 = 0, b1 = 0, b2 = 0;
+          for (let i = 0; i < length; i++) {
+            const white = Math.random() * 2 - 1;
+            b0 = 0.99765 * b0 + white * 0.099046;
+            b1 = 0.96300 * b1 + white * 0.2965164;
+            b2 = 0.57000 * b2 + white * 1.0526913;
+            data[i] = (b0 + b1 + b2 + white * 0.1848) * 0.16;
+          }
+        }
+    
+        function playSwish(speedNorm, pitchBase) {
+          const c = ensureContext();
+          if (!c || !noiseBuffer) return;
+          const now = c.currentTime;
+          if (now - lastSwishTime < 0.075) return;
+          lastSwishTime = now;
+    
+          const src = c.createBufferSource();
+          src.buffer = noiseBuffer;
+          src.playbackRate.value = 0.85 + speedNorm * 0.6;
+    
+          const filter = c.createBiquadFilter();
+          filter.type = 'bandpass';
+          filter.frequency.setValueAtTime(900 + speedNorm * 1400, now);
+          filter.Q.value = 1.6;
+    
+          const gain = c.createGain();
+          const vol = Math.min(0.18, 0.04 + speedNorm * 0.13);
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.exponentialRampToValueAtTime(vol, now + 0.025);
+          gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.13);
+    
+          src.connect(filter);
+          filter.connect(gain);
+          gain.connect(c.destination);
+    
+          src.start(now, Math.random() * 0.6, 0.15);
+    
+          // Gentle soft tickle bell harmonic
+          const osc = c.createOscillator();
+          const oGain = c.createGain();
+          osc.type = 'sine';
+          const noteFreq = pitchBase * (1.4 + Math.random() * 0.45 + speedNorm * 0.3);
+          osc.frequency.setValueAtTime(noteFreq, now);
+          osc.frequency.exponentialRampToValueAtTime(noteFreq * 1.18, now + 0.08);
+          oGain.gain.setValueAtTime(0.0001, now);
+          oGain.gain.exponentialRampToValueAtTime(0.028 + speedNorm * 0.025, now + 0.015);
+          oGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.095);
+    
+          osc.connect(oGain);
+          oGain.connect(c.destination);
+          osc.start(now);
+          osc.stop(now + 0.1);
+        }
+    
+        function playStage1Chirp(basePitch) {
+          const c = ensureContext();
+          if (!c) return;
+          const now = c.currentTime;
+          const notes = [1, 1.25];
+          notes.forEach((ratio, idx) => {
+            const t = now + idx * 0.085;
+            const osc = c.createOscillator();
+            const gain = c.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(basePitch * ratio, t);
+            osc.frequency.exponentialRampToValueAtTime(basePitch * ratio * 1.15, t + 0.075);
+    
+            gain.gain.setValueAtTime(0.001, t);
+            gain.gain.exponentialRampToValueAtTime(0.11, t + 0.018);
+            gain.gain.exponentialRampToValueAtTime(0.0008, t + 0.085);
+    
+            osc.connect(gain);
+            gain.connect(c.destination);
+            osc.start(t);
+            osc.stop(t + 0.09);
+          });
+        }
+    
+        function playGiggle(basePitch, intense = false) {
+          const c = ensureContext();
+          if (!c) return;
+          const now = c.currentTime;
+          const cooldown = intense ? 0.28 : 0.36;
+          if (now - lastGiggleTime < cooldown) return;
+          lastGiggleTime = now;
+    
+          // Cute melodic up-and-down giggle syllables
+          const pattern = intense
+            ? [1.0, 1.26, 1.12, 1.42, 1.26, 1.58]
+            : [1.0, 1.22, 1.06, 1.34];
+    
+          pattern.forEach((mult, i) => {
+            const t = now + i * 0.068;
+            const osc = c.createOscillator();
+            const sub = c.createOscillator();
+            const filter = c.createBiquadFilter();
+            const gain = c.createGain();
+    
+            const f0 = basePitch * mult * (0.97 + Math.random() * 0.06);
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(f0 * 0.9, t);
+            osc.frequency.exponentialRampToValueAtTime(f0 * 1.22, t + 0.032);
+            osc.frequency.exponentialRampToValueAtTime(f0 * 0.98, t + 0.062);
+    
+            sub.type = 'sine';
+            sub.frequency.setValueAtTime(f0 * 2.0, t);
+            sub.frequency.exponentialRampToValueAtTime(f0 * 2.35, t + 0.04);
+    
+            filter.type = 'lowpass';
+            filter.frequency.setValueAtTime(basePitch * 4.2, t);
+    
+            const subGain = c.createGain();
+            subGain.gain.value = 0.28;
+    
+            gain.gain.setValueAtTime(0.001, t);
+            gain.gain.exponentialRampToValueAtTime(0.15, t + 0.014);
+            gain.gain.exponentialRampToValueAtTime(0.001, t + 0.064);
+    
+            osc.connect(filter);
+            sub.connect(subGain);
+            subGain.connect(filter);
+            filter.connect(gain);
+            gain.connect(c.destination);
+    
+            osc.start(t);
+            sub.start(t);
+            osc.stop(t + 0.068);
+            sub.stop(t + 0.068);
+          });
+        }
+    
+        function playRollAndSparkle(basePitch) {
+          const c = ensureContext();
+          if (!c) return;
+          const now = c.currentTime;
+    
+          // 1) Roly-poly tumble sound ("kororon-poyon!")
+          const rollOsc = c.createOscillator();
+          const rollGain = c.createGain();
+          rollOsc.type = 'sine';
+          rollOsc.frequency.setValueAtTime(190, now);
+          rollOsc.frequency.exponentialRampToValueAtTime(420, now + 0.22);
+          rollOsc.frequency.exponentialRampToValueAtTime(240, now + 0.38);
+          rollOsc.frequency.exponentialRampToValueAtTime(540, now + 0.58);
+    
+          rollGain.gain.setValueAtTime(0.001, now);
+          rollGain.gain.exponentialRampToValueAtTime(0.20, now + 0.05);
+          rollGain.gain.exponentialRampToValueAtTime(0.12, now + 0.35);
+          rollGain.gain.exponentialRampToValueAtTime(0.001, now + 0.62);
+    
+          rollOsc.connect(rollGain);
+          rollGain.connect(c.destination);
+          rollOsc.start(now);
+          rollOsc.stop(now + 0.64);
+    
+          // 2) Big delighted laugh burst
+          const laughNotes = [1.0, 1.25, 1.5, 1.33, 1.65, 2.0];
+          laughNotes.forEach((m, idx) => {
+            const t = now + 0.08 + idx * 0.075;
+            const osc = c.createOscillator();
+            const g = c.createGain();
+            osc.type = 'triangle';
+            const f = basePitch * m;
+            osc.frequency.setValueAtTime(f * 0.92, t);
+            osc.frequency.exponentialRampToValueAtTime(f * 1.24, t + 0.04);
+            osc.frequency.exponentialRampToValueAtTime(f, t + 0.072);
+            g.gain.setValueAtTime(0.001, t);
+            g.gain.exponentialRampToValueAtTime(0.16, t + 0.016);
+            g.gain.exponentialRampToValueAtTime(0.001, t + 0.075);
+            osc.connect(g);
+            g.connect(c.destination);
+            osc.start(t);
+            osc.stop(t + 0.08);
+          });
+    
+          // 3) Twinkling star arpeggio ("shararara~n!")
+          const sparkleFreqs = [783.99, 987.77, 1174.66, 1318.51, 1567.98, 1975.53, 2349.32, 2637.02];
+          sparkleFreqs.forEach((freq, idx) => {
+            const t = now + 0.18 + idx * 0.065;
+            const osc1 = c.createOscillator();
+            const osc2 = c.createOscillator();
+            const g = c.createGain();
+    
+            osc1.type = 'sine';
+            osc2.type = 'triangle';
+            osc1.frequency.setValueAtTime(freq, t);
+            osc2.frequency.setValueAtTime(freq * 2, t);
+    
+            const g2 = c.createGain();
+            g2.gain.value = 0.22;
+    
+            g.gain.setValueAtTime(0.0008, t);
+            g.gain.exponentialRampToValueAtTime(0.12, t + 0.015);
+            g.gain.exponentialRampToValueAtTime(0.0008, t + 0.34);
+    
+            osc1.connect(g);
+            osc2.connect(g2);
+            g2.connect(g);
+            g.connect(c.destination);
+    
+            osc1.start(t);
+            osc2.start(t);
+            osc1.stop(t + 0.36);
+            osc2.stop(t + 0.36);
+          });
+        }
+    
+        function playPopIn(basePitch) {
+          const c = ensureContext();
+          if (!c) return;
+          const now = c.currentTime;
+          const osc = c.createOscillator();
+          const gain = c.createGain();
+          osc.type = 'sine';
+          const startF = Math.max(200, basePitch * 0.55);
+          osc.frequency.setValueAtTime(startF, now);
+          osc.frequency.exponentialRampToValueAtTime(startF * 1.9, now + 0.14);
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.exponentialRampToValueAtTime(0.15, now + 0.025);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+          osc.connect(gain);
+          gain.connect(c.destination);
+          osc.start(now);
+          osc.stop(now + 0.2);
+        }
+    
+        return {
+          unlock: ensureContext,
+          playSwish,
+          playStage1Chirp,
+          playGiggle,
+          playRollAndSparkle,
+          playPopIn
+        };
+      })();
+    
+      /* =========================================================================
+         Animal Definitions (5 Distinct Animals: Cat, Dog, Rabbit, Panda, Koala)
+         Each differs in belly size, ticklish sensitivity, and laugh pitch!
+         ========================================================================= */
+      const ANIMALS = [
+        {
+          id: 'cat',
+          mainColor: '#ffb86c',
+          darkColor: '#f09343',
+          earInner: '#ff8fb1',
+          bellyColor: '#fff9f0',
+          noseColor: '#ff7597',
+          badgeColor: '#ffb86c',
+          bellyCx: 0,
+          bellyCy: 36,
+          bellyRx: 86,
+          bellyRy: 92,
+          hitPad: 32,
+          sensitivity: 1.38,   // First animal reacts very quickly within ~1.5-2s!
+          laughPitch: 560,
+          bodyRx: 120,
+          bodyRy: 126
+        },
+        {
+          id: 'dog',
+          mainColor: '#e39b56',
+          darkColor: '#b87030',
+          earInner: '#d4823e',
+          bellyColor: '#fff5e4',
+          noseColor: '#4a3222',
+          badgeColor: '#e39b56',
+          bellyCx: 0,
+          bellyCy: 34,
+          bellyRx: 98,
+          bellyRy: 98,
+          hitPad: 32,
+          sensitivity: 1.12,
+          laughPitch: 420,
+          bodyRx: 132,
+          bodyRy: 132
+        },
+        {
+          id: 'rabbit',
+          mainColor: '#fff5f8',
+          darkColor: '#f4dce4',
+          earInner: '#ffa6c4',
+          bellyColor: '#ffffff',
+          noseColor: '#ff7aa2',
+          badgeColor: '#ffa6c4',
+          bellyCx: 0,
+          bellyCy: 42,
+          bellyRx: 78,
+          bellyRy: 96,
+          hitPad: 34,
+          sensitivity: 1.26,
+          laughPitch: 675,
+          bodyRx: 112,
+          bodyRy: 126
+        },
+        {
+          id: 'panda',
+          mainColor: '#ffffff',
+          darkColor: '#2f343d',
+          earInner: '#2f343d',
+          bellyColor: '#fffdf7',
+          noseColor: '#2f343d',
+          badgeColor: '#4c5361',
+          bellyCx: 0,
+          bellyCy: 34,
+          bellyRx: 122,
+          bellyRy: 118,
+          hitPad: 34,
+          sensitivity: 0.92,
+          laughPitch: 330,
+          bodyRx: 154,
+          bodyRy: 146
+        },
+        {
+          id: 'koala',
+          mainColor: '#9fb4c7',
+          darkColor: '#7b92a8',
+          earInner: '#eef4f8',
+          bellyColor: '#f2f7fb',
+          noseColor: '#3a434e',
+          badgeColor: '#9fb4c7',
+          bellyCx: 0,
+          bellyCy: 38,
+          bellyRx: 104,
+          bellyRy: 102,
+          hitPad: 32,
+          sensitivity: 1.05,
+          laughPitch: 485,
+          bodyRx: 136,
+          bodyRy: 132
+        }
+      ];
+    
+      /* =========================================================================
+         Background Setup (Sun rays, Clouds, Meadow Flowers, Butterflies)
+         ========================================================================= */
+      const clouds = [];
+      const grassBlades = [];
+      const butterflies = [];
+      const particles = [];
+    
+      function initBackground() {
+        // Sun rays
+        for (let i = 0; i < 12; i++) {
+          const angle = (i * 360) / 12;
+          el('rect', {
+            x: -5,
+            y: -84,
+            width: 10,
+            height: 22,
+            rx: 5,
+            fill: '#ffe066',
+            opacity: '0.75',
+            transform: `rotate(${angle})`
+          }, sunRaysGroup);
+        }
+    
+        // Fluffy clouds
+        const cloudConfigs = [
+          { x: 140, y: 120, scale: 1.05, speed: 12 },
+          { x: 470, y: 85, scale: 0.82, speed: 9 },
+          { x: 830, y: 155, scale: 0.95, speed: 14 },
+          { x: 1140, y: 105, scale: 0.75, speed: 10 }
+        ];
+        cloudConfigs.forEach((cfg) => {
+          const g = el('g', {}, cloudsLayer);
+          el('ellipse', { cx: 0, cy: 10, rx: 68, ry: 26, fill: '#ffffff', opacity: '0.92' }, g);
+          el('circle', { cx: -32, cy: 2, r: 28, fill: '#ffffff', opacity: '0.95' }, g);
+          el('circle', { cx: 6, cy: -8, r: 36, fill: '#ffffff', opacity: '0.96' }, g);
+          el('circle', { cx: 40, cy: 4, r: 25, fill: '#ffffff', opacity: '0.94' }, g);
+          clouds.push({ node: g, x: cfg.x, y: cfg.y, scale: cfg.scale, speed: cfg.speed });
+        });
+    
+        // Meadow grass tufts and pastel flowers
+        const flowerColors = ['#ff85b3', '#ffe066', '#ffffff', '#c0eb75', '#ffa8a8', '#d0bfff'];
+        for (let i = 0; i < 26; i++) {
+          const isFront = i >= 16;
+          const layer = isFront ? meadowFront : meadowBack;
+          const gx = 30 + (i * 47) % 1160 + (Math.random() * 26 - 13);
+          const gy = isFront ? (775 + Math.random() * 65) : (645 + Math.random() * 80);
+    
+          // Avoid covering the center animal cushion directly in front
+          if (isFront && gx > 350 && gx < 890 && gy < 805) continue;
+    
+          const tuft = el('g', { transform: `translate(${gx}, ${gy})` }, layer);
+          const inner = el('g', {}, tuft);
+          const scale = isFront ? 1.15 : 0.85;
+          el('path', {
+            d: `M 0 0 Q -10 ${-24 * scale} -16 ${-34 * scale} Q -4 ${-18 * scale} 0 0`,
+            fill: isFront ? '#3ca336' : '#53b849'
+          }, inner);
+          el('path', {
+            d: `M 0 0 Q 2 ${-28 * scale} 0 ${-40 * scale} Q 6 ${-22 * scale} 4 0`,
+            fill: isFront ? '#47b840' : '#63c958'
+          }, inner);
+          el('path', {
+            d: `M 2 0 Q 14 ${-22 * scale} 20 ${-30 * scale} Q 10 ${-14 * scale} 2 0`,
+            fill: isFront ? '#3ca336' : '#53b849'
+          }, inner);
+    
+          if (i % 2 === 0) {
+            const fc = flowerColors[i % flowerColors.length];
+            const fy = -34 * scale;
+            const fg = el('g', { transform: `translate(0, ${fy})` }, inner);
+            for (let p = 0; p < 5; p++) {
+              const a = (p * 72 * Math.PI) / 180;
+              el('circle', {
+                cx: Math.cos(a) * 7 * scale,
+                cy: Math.sin(a) * 7 * scale,
+                r: 5.5 * scale,
+                fill: fc
+              }, fg);
+            }
+            el('circle', { cx: 0, cy: 0, r: 4.5 * scale, fill: '#ffd43b' }, fg);
+          }
+    
+          grassBlades.push({
+            node: inner,
+            phase: Math.random() * Math.PI * 2,
+            speed: 1.4 + Math.random() * 0.9,
+            amp: 4 + Math.random() * 4
+          });
+        }
+    
+        // Continuously fluttering butterflies (stay lively even >30s idle!)
+        const bColors = [
+          { top: '#ff9ebb', bot: '#ffc9de' },
+          { top: '#ffe066', bot: '#fff3bf' },
+          { top: '#a5d8ff', bot: '#d0ebff' }
+        ];
+        for (let i = 0; i < 3; i++) {
+          const col = bColors[i];
+          const g = el('g', {}, butterfliesLayer);
+          const leftWing = el('g', {}, g);
+          const rightWing = el('g', {}, g);
+          el('ellipse', { cx: -10, cy: -6, rx: 11, ry: 8, fill: col.top, transform: 'rotate(-20 -10 -6)' }, leftWing);
+          el('ellipse', { cx: -8, cy: 6, rx: 8, ry: 6, fill: col.bot, transform: 'rotate(20 -8 6)' }, leftWing);
+          el('ellipse', { cx: 10, cy: -6, rx: 11, ry: 8, fill: col.top, transform: 'rotate(20 10 -6)' }, rightWing);
+          el('ellipse', { cx: 8, cy: 6, rx: 8, ry: 6, fill: col.bot, transform: 'rotate(-20 8 6)' }, rightWing);
+          el('rect', { x: -2, y: -9, width: 4, height: 18, rx: 2, fill: '#6c584c' }, g);
+    
+          butterflies.push({
+            node: g,
+            leftWing,
+            rightWing,
+            baseX: 220 + i * 380,
+            baseY: 230 + (i % 2) * 110,
+            rx: 150 + i * 35,
+            ry: 65 + i * 18,
+            phase: i * 2.1,
+            speed: 0.42 + i * 0.11
+          });
+        }
+      }
+    
+      /* =========================================================================
+         Wordless Top Progress Icons (5 Cute Animal Mini-Faces)
+         ========================================================================= */
+      const navBadges = [];
+    
+      function initProgressBar() {
+        const spacing = 84;
+        const startX = -((ANIMALS.length - 1) * spacing) / 2;
+    
+        el('rect', {
+          x: startX - 52,
+          y: -36,
+          width: (ANIMALS.length - 1) * spacing + 104,
+          height: 72,
+          rx: 36,
+          fill: '#ffffff',
+          opacity: '0.72'
+        }, progressBar);
+    
+        ANIMALS.forEach((anim, idx) => {
+          const gx = startX + idx * spacing;
+          const wrap = el('g', { transform: `translate(${gx}, 0)` }, progressBar);
+          const g = el('g', { class: 'animal-nav-dot' }, wrap);
+    
+          const ring = el('circle', {
+            cx: 0,
+            cy: 0,
+            r: 28,
+            fill: '#ffffff',
+            stroke: '#ffd6e7',
+            'stroke-width': 4
+          }, g);
+    
+          // Mini iconic ears + face without any text
+          if (anim.id === 'cat') {
+            el('polygon', { points: '-16,-10 -18,-23 -5,-16', fill: anim.mainColor }, g);
+            el('polygon', { points: '16,-10 18,-23 5,-16', fill: anim.mainColor }, g);
+          } else if (anim.id === 'dog') {
+            el('ellipse', { cx: -17, cy: -2, rx: 6, ry: 12, fill: anim.darkColor, transform: 'rotate(15 -17 -2)' }, g);
+            el('ellipse', { cx: 17, cy: -2, rx: 6, ry: 12, fill: anim.darkColor, transform: 'rotate(-15 17 -2)' }, g);
+          } else if (anim.id === 'rabbit') {
+            el('ellipse', { cx: -8, cy: -17, rx: 5, ry: 12, fill: '#ffe3ec', stroke: '#f3c4d4', 'stroke-width': 1.5 }, g);
+            el('ellipse', { cx: 8, cy: -17, rx: 5, ry: 12, fill: '#ffe3ec', stroke: '#f3c4d4', 'stroke-width': 1.5 }, g);
+          } else if (anim.id === 'panda') {
+            el('circle', { cx: -14, cy: -14, r: 7, fill: anim.darkColor }, g);
+            el('circle', { cx: 14, cy: -14, r: 7, fill: anim.darkColor }, g);
+          } else if (anim.id === 'koala') {
+            el('circle', { cx: -17, cy: -8, r: 9, fill: anim.mainColor }, g);
+            el('circle', { cx: 17, cy: -8, r: 9, fill: anim.mainColor }, g);
+          }
+    
+          el('circle', {
+            cx: 0,
+            cy: 2,
+            r: 16,
+            fill: anim.mainColor,
+            stroke: anim.id === 'panda' || anim.id === 'rabbit' ? '#e5d4dc' : 'none',
+            'stroke-width': 1.5
+          }, g);
+    
+          if (anim.id === 'panda') {
+            el('ellipse', { cx: -6, cy: 1, rx: 4.5, ry: 3.5, fill: anim.darkColor, transform: 'rotate(-20 -6 1)' }, g);
+            el('ellipse', { cx: 6, cy: 1, rx: 4.5, ry: 3.5, fill: anim.darkColor, transform: 'rotate(20 6 1)' }, g);
+            el('circle', { cx: -6, cy: 1, r: 1.6, fill: '#ffffff' }, g);
+            el('circle', { cx: 6, cy: 1, r: 1.6, fill: '#ffffff' }, g);
+          } else {
+            el('circle', { cx: -6, cy: 1, r: 2.3, fill: '#3b2e2a' }, g);
+            el('circle', { cx: 6, cy: 1, r: 2.3, fill: '#3b2e2a' }, g);
+          }
+          el('ellipse', { cx: 0, cy: 6, rx: anim.id === 'koala' ? 4 : 2.8, ry: anim.id === 'koala' ? 5 : 2.2, fill: anim.noseColor }, g);
+    
+          const starBadge = el('path', {
+            d: 'M0,-8 L2.4,-2.5 L8,-2 L3.8,2 L5,7.5 L0,4.5 L-5,7.5 L-3.8,2 L-8,-2 L-2.4,-2.5 Z',
+            fill: '#ffd43b',
+            stroke: '#ffffff',
+            'stroke-width': 1.5,
+            transform: 'translate(20, -20) scale(0)',
+            opacity: '0'
+          }, g);
+    
+          g.addEventListener('pointerdown', (ev) => {
+            ev.stopPropagation();
+            Sound.unlock();
+            if (!state.transitioning && idx !== state.animalIndex) {
+              switchToAnimal(idx);
+            }
+          });
+    
+          navBadges.push({ group: g, ring, starBadge, completed: false });
+        });
+      }
+    
+      function updateProgressBarUI() {
+        navBadges.forEach((b, idx) => {
+          const isCurrent = idx === state.animalIndex;
+          b.ring.setAttribute('stroke', isCurrent ? '#ff6b9d' : '#ffd6e7');
+          b.ring.setAttribute('stroke-width', isCurrent ? '6' : '3.5');
+          b.group.setAttribute('transform', isCurrent ? 'scale(1.18)' : 'scale(0.95)');
+          if (b.completed) {
+            b.starBadge.setAttribute('opacity', '1');
+            b.starBadge.setAttribute('transform', 'translate(20, -20) scale(1.1)');
+          }
+        });
+      }
+    
+      /* =========================================================================
+         Build Detailed SVG Animal Rig
+         ========================================================================= */
+      let rig = null;
+    
+      function buildAnimalSVG(animal) {
+        while (animalRoot.firstChild) {
+          animalRoot.removeChild(animalRoot.firstChild);
+        }
+    
+        animalShadow.setAttribute('rx', String(animal.bodyRx * 1.22));
+    
+        const tailGroup = el('g', { id: 'rig-tail' }, animalRoot);
+        const legsGroup = el('g', { id: 'rig-legs' }, animalRoot);
+        const bodyGroup = el('g', { id: 'rig-body' }, animalRoot);
+        const armsGroup = el('g', { id: 'rig-arms' }, animalRoot);
+        const headGroup = el('g', { id: 'rig-head', transform: 'translate(0, -145)' }, animalRoot);
+    
+        // 1. Tail per species
+        if (animal.id === 'cat') {
+          const t = el('g', { transform: 'translate(102, 95)' }, tailGroup);
+          el('path', {
+            d: 'M 0 0 C 75 -10, 95 -95, 52 -125 C 28 -140, 18 -108, 42 -96',
+            fill: 'none',
+            stroke: animal.mainColor,
+            'stroke-width': 26,
+            'stroke-linecap': 'round'
+          }, t);
+          el('path', {
+            d: 'M 52 -125 C 34 -135, 24 -112, 42 -96',
+            fill: 'none',
+            stroke: '#fff5e6',
+            'stroke-width': 24,
+            'stroke-linecap': 'round'
+          }, t);
+          rig = { tailPivot: t, tailBaseX: 102, tailBaseY: 95 };
+        } else if (animal.id === 'dog') {
+          const t = el('g', { transform: 'translate(112, 85)' }, tailGroup);
+          el('path', {
+            d: 'M 0 0 C 58 -22, 74 -78, 34 -100 C 12 -112, 6 -82, 28 -76',
+            fill: 'none',
+            stroke: animal.mainColor,
+            'stroke-width': 30,
+            'stroke-linecap': 'round'
+          }, t);
+          rig = { tailPivot: t, tailBaseX: 112, tailBaseY: 85 };
+        } else if (animal.id === 'rabbit') {
+          const t = el('g', { transform: 'translate(98, 102)' }, tailGroup);
+          el('circle', { cx: 16, cy: 0, r: 28, fill: '#ffffff', stroke: animal.darkColor, 'stroke-width': 3 }, t);
+          rig = { tailPivot: t, tailBaseX: 98, tailBaseY: 102 };
+        } else if (animal.id === 'panda') {
+          const t = el('g', { transform: 'translate(136, 104)' }, tailGroup);
+          el('circle', { cx: 10, cy: 0, r: 22, fill: animal.darkColor }, t);
+          rig = { tailPivot: t, tailBaseX: 136, tailBaseY: 104 };
+        } else {
+          const t = el('g', { transform: 'translate(118, 104)' }, tailGroup);
+          el('circle', { cx: 10, cy: 0, r: 20, fill: '#dce7f0' }, t);
+          rig = { tailPivot: t, tailBaseX: 118, tailBaseY: 104 };
+        }
+    
+        // 2. Feet / Hind Legs (cute upturned paws!)
+        const footColor = animal.id === 'panda' ? animal.darkColor : animal.mainColor;
+        const padColor = animal.id === 'panda' ? '#ff9ebb' : '#ffa6c4';
+        const footOffsetX = animal.bodyRx * 0.68;
+    
+        const leftFoot = el('g', { transform: `translate(${-footOffsetX}, 136)` }, legsGroup);
+        const rightFoot = el('g', { transform: `translate(${footOffsetX}, 136)` }, legsGroup);
+    
+        [leftFoot, rightFoot].forEach((fg, i) => {
+          const rot = i === 0 ? -18 : 18;
+          const inner = el('g', { transform: `rotate(${rot})` }, fg);
+          el('ellipse', { cx: 0, cy: 0, rx: 36, ry: 46, fill: footColor }, inner);
+          el('ellipse', { cx: 0, cy: 8, rx: 16, ry: 14, fill: padColor }, inner);
+          el('circle', { cx: -13, cy: -14, r: 6.5, fill: padColor }, inner);
+          el('circle', { cx: 0, cy: -19, r: 6.5, fill: padColor }, inner);
+          el('circle', { cx: 13, cy: -14, r: 6.5, fill: padColor }, inner);
+        });
+    
+        // 3. Plump Torso & Belly (Breathing & Tickle Target)
+        const torsoBreath = el('g', {}, bodyGroup);
+        el('ellipse', {
+          cx: 0,
+          cy: 30,
+          rx: animal.bodyRx,
+          ry: animal.bodyRy,
+          fill: animal.mainColor,
+          stroke: animal.id === 'rabbit' || animal.id === 'panda' ? '#eadce2' : 'none',
+          'stroke-width': 3
+        }, torsoBreath);
+    
+        // Panda black shoulder band
+        if (animal.id === 'panda') {
+          el('path', {
+            d: `M ${-animal.bodyRx + 14} -35 Q 0 -75 ${animal.bodyRx - 14} -35 Q ${animal.bodyRx - 4} 2 ${animal.bodyRx - 26} 12 Q 0 -22 ${-animal.bodyRx + 26} 12 Q ${-animal.bodyRx + 4} 2 ${-animal.bodyRx + 14} -35 Z`,
+            fill: animal.darkColor
+          }, torsoBreath);
+        }
+    
+        // Cat cute stripes on sides
+        if (animal.id === 'cat') {
+          el('path', { d: 'M -116 10 Q -92 14 -88 22', stroke: animal.darkColor, 'stroke-width': 9, 'stroke-linecap': 'round', fill: 'none' }, torsoBreath);
+          el('path', { d: 'M -118 38 Q -94 40 -90 48', stroke: animal.darkColor, 'stroke-width': 9, 'stroke-linecap': 'round', fill: 'none' }, torsoBreath);
+          el('path', { d: 'M 116 10 Q 92 14 88 22', stroke: animal.darkColor, 'stroke-width': 9, 'stroke-linecap': 'round', fill: 'none' }, torsoBreath);
+          el('path', { d: 'M 118 38 Q 94 40 90 48', stroke: animal.darkColor, 'stroke-width': 9, 'stroke-linecap': 'round', fill: 'none' }, torsoBreath);
+        }
+    
+        // Soft Glowing Aura around Belly when tickled
+        const bellyHalo = el('ellipse', {
+          cx: animal.bellyCx,
+          cy: animal.bellyCy,
+          rx: animal.bellyRx + 16,
+          ry: animal.bellyRy + 16,
+          fill: 'url(#bellyGlowGrad)',
+          opacity: '0'
+        }, torsoBreath);
+    
+        // The Tummy Patch!
+        const bellyPatch = el('ellipse', {
+          cx: animal.bellyCx,
+          cy: animal.bellyCy,
+          rx: animal.bellyRx,
+          ry: animal.bellyRy,
+          fill: animal.bellyColor
+        }, torsoBreath);
+    
+        // Subtle cute belly button / fur tuft so child clearly sees the big tummy
+        if (animal.id === 'koala') {
+          el('path', {
+            d: `M -18 ${animal.bellyCy - 52} Q -6 ${animal.bellyCy - 66} 0 ${animal.bellyCy - 50} Q 8 ${animal.bellyCy - 66} 18 ${animal.bellyCy - 52}`,
+            fill: 'none',
+            stroke: '#cfdce8',
+            'stroke-width': 4,
+            'stroke-linecap': 'round'
+          }, torsoBreath);
+        }
+        const navel = el('ellipse', {
+          cx: animal.bellyCx,
+          cy: animal.bellyCy + animal.bellyRy * 0.34,
+          rx: 7,
+          ry: 5,
+          fill: '#f3c6d8',
+          opacity: '0.65'
+        }, torsoBreath);
+    
+        // 4. Arms (Outstretched so the big tummy is wide open for tickling!)
+        const armColor = animal.id === 'panda' ? animal.darkColor : animal.mainColor;
+        const armX = animal.bodyRx * 0.86;
+        const leftArmPivot = el('g', { transform: `translate(${-armX}, -32)` }, armsGroup);
+        const rightArmPivot = el('g', { transform: `translate(${armX}, -32)` }, armsGroup);
+    
+        const leftArmInner = el('g', { transform: 'rotate(32)' }, leftArmPivot);
+        el('ellipse', { cx: -24, cy: 10, rx: 42, ry: 25, fill: armColor }, leftArmInner);
+        el('circle', { cx: -50, cy: 12, r: 9, fill: padColor, opacity: '0.75' }, leftArmInner);
+    
+        const rightArmInner = el('g', { transform: 'rotate(-32)' }, rightArmPivot);
+        el('ellipse', { cx: 24, cy: 10, rx: 42, ry: 25, fill: armColor }, rightArmInner);
+        el('circle', { cx: 50, cy: 12, r: 9, fill: padColor, opacity: '0.75' }, rightArmInner);
+    
+        // 5. Head & Ears
+        const earsLayer = el('g', {}, headGroup);
+        const leftEarPivot = el('g', {}, earsLayer);
+        const rightEarPivot = el('g', {}, earsLayer);
+    
+        if (animal.id === 'cat') {
+          leftEarPivot.setAttribute('transform', 'translate(-66, -66)');
+          el('path', { d: 'M -28 24 L -18 -46 L 34 2 Z', fill: animal.mainColor, stroke: animal.mainColor, 'stroke-width': 10, 'stroke-linejoin': 'round' }, leftEarPivot);
+          el('path', { d: 'M -18 16 L -12 -30 L 22 2 Z', fill: animal.earInner }, leftEarPivot);
+    
+          rightEarPivot.setAttribute('transform', 'translate(66, -66)');
+          el('path', { d: 'M 28 24 L 18 -46 L -34 2 Z', fill: animal.mainColor, stroke: animal.mainColor, 'stroke-width': 10, 'stroke-linejoin': 'round' }, rightEarPivot);
+          el('path', { d: 'M 18 16 L 12 -30 L -22 2 Z', fill: animal.earInner }, rightEarPivot);
+        } else if (animal.id === 'dog') {
+          leftEarPivot.setAttribute('transform', 'translate(-88, -50)');
+          el('ellipse', { cx: -16, cy: 38, rx: 28, ry: 54, fill: animal.darkColor, transform: 'rotate(18 -16 38)' }, leftEarPivot);
+    
+          rightEarPivot.setAttribute('transform', 'translate(88, -50)');
+          el('ellipse', { cx: 16, cy: 38, rx: 28, ry: 54, fill: animal.darkColor, transform: 'rotate(-18 16 38)' }, rightEarPivot);
+        } else if (animal.id === 'rabbit') {
+          leftEarPivot.setAttribute('transform', 'translate(-44, -84)');
+          const le = el('g', { transform: 'rotate(-10)' }, leftEarPivot);
+          el('ellipse', { cx: 0, cy: -58, rx: 26, ry: 74, fill: animal.mainColor, stroke: animal.darkColor, 'stroke-width': 3 }, le);
+          el('ellipse', { cx: 0, cy: -54, rx: 14, ry: 54, fill: animal.earInner }, le);
+    
+          rightEarPivot.setAttribute('transform', 'translate(44, -84)');
+          const re = el('g', { transform: 'rotate(10)' }, rightEarPivot);
+          el('ellipse', { cx: 0, cy: -58, rx: 26, ry: 74, fill: animal.mainColor, stroke: animal.darkColor, 'stroke-width': 3 }, re);
+          el('ellipse', { cx: 0, cy: -54, rx: 14, ry: 54, fill: animal.earInner }, re);
+        } else if (animal.id === 'panda') {
+          leftEarPivot.setAttribute('transform', 'translate(-78, -74)');
+          el('circle', { cx: 0, cy: 0, r: 34, fill: animal.darkColor }, leftEarPivot);
+          el('circle', { cx: 0, cy: 0, r: 16, fill: '#4a515e' }, leftEarPivot);
+    
+          rightEarPivot.setAttribute('transform', 'translate(78, -74)');
+          el('circle', { cx: 0, cy: 0, r: 34, fill: animal.darkColor }, rightEarPivot);
+          el('circle', { cx: 0, cy: 0, r: 16, fill: '#4a515e' }, rightEarPivot);
+        } else if (animal.id === 'koala') {
+          leftEarPivot.setAttribute('transform', 'translate(-94, -36)');
+          el('circle', { cx: 0, cy: 0, r: 46, fill: animal.darkColor }, leftEarPivot);
+          el('circle', { cx: 2, cy: 2, r: 28, fill: animal.earInner }, leftEarPivot);
+    
+          rightEarPivot.setAttribute('transform', 'translate(94, -36)');
+          el('circle', { cx: 0, cy: 0, r: 46, fill: animal.darkColor }, rightEarPivot);
+          el('circle', { cx: -2, cy: 2, r: 28, fill: animal.earInner }, rightEarPivot);
+        }
+    
+        // Head Base Shape
+        el('ellipse', {
+          cx: 0,
+          cy: 0,
+          rx: 104,
+          ry: 88,
+          fill: animal.mainColor,
+          stroke: animal.id === 'rabbit' || animal.id === 'panda' ? '#eadce2' : 'none',
+          'stroke-width': 3
+        }, headGroup);
+    
+        // Species Facial Markings
+        if (animal.id === 'cat') {
+          el('path', { d: 'M 0 -84 L 0 -58', stroke: animal.darkColor, 'stroke-width': 8, 'stroke-linecap': 'round' }, headGroup);
+          el('path', { d: 'M -18 -80 L -12 -60', stroke: animal.darkColor, 'stroke-width': 7, 'stroke-linecap': 'round' }, headGroup);
+          el('path', { d: 'M 18 -80 L 12 -60', stroke: animal.darkColor, 'stroke-width': 7, 'stroke-linecap': 'round' }, headGroup);
+          // Whiskers
+          el('path', { d: 'M -76 10 L -116 4 M -76 22 L -118 24', stroke: '#8c6239', 'stroke-width': 3.5, 'stroke-linecap': 'round' }, headGroup);
+          el('path', { d: 'M 76 10 L 116 4 M 76 22 L 118 24', stroke: '#8c6239', 'stroke-width': 3.5, 'stroke-linecap': 'round' }, headGroup);
+        } else if (animal.id === 'dog') {
+          el('ellipse', { cx: 0, cy: 20, rx: 46, ry: 34, fill: '#fff5e4' }, headGroup);
+          el('ellipse', { cx: -32, cy: -34, rx: 11, ry: 7, fill: '#fff5e4' }, headGroup);
+          el('ellipse', { cx: 32, cy: -34, rx: 11, ry: 7, fill: '#fff5e4' }, headGroup);
+        } else if (animal.id === 'panda') {
+          el('ellipse', { cx: -38, cy: -6, rx: 28, ry: 23, fill: animal.darkColor, transform: 'rotate(-18 -38 -6)' }, headGroup);
+          el('ellipse', { cx: 38, cy: -6, rx: 28, ry: 23, fill: animal.darkColor, transform: 'rotate(18 38 -6)' }, headGroup);
+        }
+    
+        // Rosy Cheeks
+        const leftCheek = el('ellipse', { cx: -62, cy: 20, rx: 24, ry: 16, fill: 'url(#cheekGrad)', opacity: '0.55' }, headGroup);
+        const rightCheek = el('ellipse', { cx: 62, cy: 20, rx: 24, ry: 16, fill: 'url(#cheekGrad)', opacity: '0.55' }, headGroup);
+    
+        // Eyes (Normal Open + Blinking + Happy Laughing Arches)
+        const eyesOpenGroup = el('g', {}, headGroup);
+        const eyeFill = animal.id === 'panda' ? '#ffffff' : '#2f2421';
+        const pupilFill = '#2f2421';
+    
+        if (animal.id === 'panda') {
+          el('circle', { cx: -36, cy: -8, r: 10.5, fill: '#ffffff' }, eyesOpenGroup);
+          el('circle', { cx: 36, cy: -8, r: 10.5, fill: '#ffffff' }, eyesOpenGroup);
+          el('circle', { cx: -35, cy: -8, r: 6.5, fill: pupilFill }, eyesOpenGroup);
+          el('circle', { cx: 35, cy: -8, r: 6.5, fill: pupilFill }, eyesOpenGroup);
+          el('circle', { cx: -38, cy: -11, r: 2.8, fill: '#ffffff' }, eyesOpenGroup);
+          el('circle', { cx: 32, cy: -11, r: 2.8, fill: '#ffffff' }, eyesOpenGroup);
+        } else {
+          el('circle', { cx: -38, cy: -10, r: 11.5, fill: eyeFill }, eyesOpenGroup);
+          el('circle', { cx: 38, cy: -10, r: 11.5, fill: eyeFill }, eyesOpenGroup);
+          el('circle', { cx: -42, cy: -14, r: 4, fill: '#ffffff' }, eyesOpenGroup);
+          el('circle', { cx: 34, cy: -14, r: 4, fill: '#ffffff' }, eyesOpenGroup);
+          el('circle', { cx: -35, cy: -6, r: 1.8, fill: '#ffffff' }, eyesOpenGroup);
+          el('circle', { cx: 41, cy: -6, r: 1.8, fill: '#ffffff' }, eyesOpenGroup);
+        }
+    
+        const eyesBlinkGroup = el('g', { opacity: '0' }, headGroup);
+        const blinkStroke = animal.id === 'panda' ? '#ffffff' : '#3a2b27';
+        el('path', { d: 'M -50 -8 Q -38 0 -26 -8', fill: 'none', stroke: blinkStroke, 'stroke-width': 5, 'stroke-linecap': 'round' }, eyesBlinkGroup);
+        el('path', { d: 'M 26 -8 Q 38 0 50 -8', fill: 'none', stroke: blinkStroke, 'stroke-width': 5, 'stroke-linecap': 'round' }, eyesBlinkGroup);
+    
+        const eyesHappyGroup = el('g', { opacity: '0' }, headGroup);
+        el('path', { d: 'M -51 -4 Q -38 -20 -25 -4', fill: 'none', stroke: blinkStroke, 'stroke-width': 5.5, 'stroke-linecap': 'round' }, eyesHappyGroup);
+        el('path', { d: 'M 25 -4 Q 38 -20 51 -4', fill: 'none', stroke: blinkStroke, 'stroke-width': 5.5, 'stroke-linecap': 'round' }, eyesHappyGroup);
+    
+        // Nose & Mouth (Calm Smile vs Big Tickled Laugh!)
+        if (animal.id === 'koala') {
+          el('ellipse', { cx: 0, cy: 8, rx: 18, ry: 24, fill: animal.noseColor }, headGroup);
+          el('ellipse', { cx: -5, cy: 0, rx: 4, ry: 6, fill: '#6c7a89', opacity: '0.6' }, headGroup);
+        } else {
+          el('ellipse', { cx: 0, cy: 8, rx: 11, ry: 8, fill: animal.noseColor }, headGroup);
+          el('ellipse', { cx: -3, cy: 6, rx: 3, ry: 2, fill: '#ffffff', opacity: '0.55' }, headGroup);
+        }
+    
+        const mouthCalm = el('path', {
+          d: animal.id === 'koala'
+            ? 'M -14 36 Q 0 46 14 36'
+            : 'M -16 22 Q -8 31 0 21 Q 8 31 16 22',
+          fill: 'none',
+          stroke: '#4a3531',
+          'stroke-width': 4,
+          'stroke-linecap': 'round',
+          'stroke-linejoin': 'round'
+        }, headGroup);
+    
+        const mouthY = animal.id === 'koala' ? 35 : 22;
+        const mouthLaugh = el('g', { opacity: '0' }, headGroup);
+        el('path', {
+          d: `M -22 ${mouthY} Q 0 ${mouthY + 34} 22 ${mouthY} Z`,
+          fill: '#ff6b8b',
+          stroke: '#4a3531',
+          'stroke-width': 3.5,
+          'stroke-linejoin': 'round'
+        }, mouthLaugh);
+        el('ellipse', {
+          cx: 0,
+          cy: mouthY + 15,
+          rx: 11,
+          ry: 7,
+          fill: '#ffa8c2'
+        }, mouthLaugh);
+    
+        Object.assign(rig, {
+          torsoBreath,
+          bellyPatch,
+          bellyHalo,
+          navel,
+          leftArmPivot,
+          rightArmPivot,
+          leftFoot,
+          rightFoot,
+          footOffsetX,
+          armX,
+          headGroup,
+          leftEarPivot,
+          rightEarPivot,
+          leftCheek,
+          rightCheek,
+          eyesOpenGroup,
+          eyesBlinkGroup,
+          eyesHappyGroup,
+          mouthCalm,
+          mouthLaugh
+        });
+      }
+    
+      /* =========================================================================
+         Particles (Floating Hearts & Exploding Stars)
+         ========================================================================= */
+      function spawnParticle(type, x, y, burst = false) {
+        const g = el('g', {}, particlesLayer);
+        const colors = type === 'heart'
+          ? ['#ff6b9d', '#ff85b3', '#ffa8c5', '#ff4d88']
+          : ['#ffd43b', '#ffe066', '#fab005', '#fff3bf', '#74c0fc'];
+        const color = colors[Math.floor(Math.random() * colors.length)];
+    
+        if (type === 'heart') {
+          el('path', {
+            d: 'M 0 10 C -14 1 -15 -10 -7 -13 C -2 -15 0 -10 0 -7 C 0 -10 2 -15 7 -13 C 15 -10 14 1 0 10 Z',
+            fill: color,
+            stroke: '#ffffff',
+            'stroke-width': 1.5
+          }, g);
+        } else if (type === 'star') {
+          el('path', {
+            d: 'M 0 -14 L 4 -4 L 14 -3 L 6 4 L 9 14 L 0 8 L -9 14 L -6 4 L -14 -3 L -4 -4 Z',
+            fill: color,
+            stroke: '#ffffff',
+            'stroke-width': 1.5
+          }, g);
+        } else {
+          el('circle', { cx: 0, cy: 0, r: 5, fill: color }, g);
+        }
+    
+        const angle = burst
+          ? Math.random() * Math.PI * 2
+          : -Math.PI / 2 + (Math.random() - 0.5) * 1.4;
+        const speed = burst
+          ? 240 + Math.random() * 340
+          : 70 + Math.random() * 110;
+    
+        particles.push({
+          node: g,
+          x,
+          y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - (burst ? 90 : 30),
+          gravity: burst ? 360 : -25,
+          rot: Math.random() * 360,
+          vRot: (Math.random() - 0.5) * 260,
+          scale: burst ? (0.85 + Math.random() * 0.9) : (0.65 + Math.random() * 0.55),
+          life: 0,
+          maxLife: burst ? (1.0 + Math.random() * 0.55) : (0.75 + Math.random() * 0.35)
+        });
+      }
+    
+      function spawnCelebrationBurst() {
+        const cx = 620;
+        const cy = 545;
+        for (let i = 0; i < 36; i++) {
+          const kind = i % 2 === 0 ? 'star' : 'heart';
+          spawnParticle(kind, cx + (Math.random() - 0.5) * 80, cy + (Math.random() - 0.5) * 80, true);
+        }
+      }
+    
+      /* =========================================================================
+         Game State & Coordinate Conversion
+         ========================================================================= */
+      const STAGE1_THRESHOLD = 28;
+      const STAGE2_THRESHOLD = 62;
+      const STAGE3_THRESHOLD = 100;
+    
+      const state = {
+        animalIndex: 0,
+        gauge: 0,
+        displayedGauge: 0,
+        reactionStage: 0,
+        isPointerDown: false,
+        activePointerId: null,
+        pointerX: 730,
+        pointerY: 570,
+        lastPointerX: 730,
+        lastPointerY: 570,
+        featherX: 730,
+        featherY: 570,
+        featherAngle: -15,
+        strokeEnergy: 0,
+        onBellyNow: false,
+        idleSeconds: 0,
+        hasInteracted: false,
+        blinkTimer: 2.2,
+        blinkDuration: 0,
+        earTwitchTimer: 1.7,
+        earTwitchDuration: 0,
+        transitioning: false,
+        transitionPhase: 'none', // 'celebrate' | 'exit' | 'enter' | 'none'
+        transitionTime: 0
+      };
+    
+      function clientToSVG(clientX, clientY) {
+        try {
+          const pt = svg.createSVGPoint();
+          pt.x = clientX;
+          pt.y = clientY;
+          const ctm = svg.getScreenCTM();
+          if (ctm) {
+            const res = pt.matrixTransform(ctm.inverse());
+            return { x: res.x, y: res.y };
+          }
+        } catch (_) {}
+        const rect = svg.getBoundingClientRect();
+        return {
+          x: ((clientX - rect.left) / Math.max(1, rect.width)) * 1200,
+          y: ((clientY - rect.top) / Math.max(1, rect.height)) * 860
+        };
+      }
+    
+      function isPointOnBelly(svgX, svgY, animal) {
+        // Animal stage center is (620, 535)
+        const localX = svgX - (620 + animal.bellyCx);
+        const localY = svgY - (535 + animal.bellyCy);
+        const rx = animal.bellyRx + animal.hitPad;
+        const ry = animal.bellyRy + animal.hitPad;
+        const norm = (localX * localX) / (rx * rx) + (localY * localY) / (ry * ry);
+        return norm <= 1.0;
+      }
+    
+      function switchToAnimal(nextIdx) {
+        state.animalIndex = (nextIdx + ANIMALS.length) % ANIMALS.length;
+        state.gauge = 0;
+        state.displayedGauge = 0;
+        state.reactionStage = 0;
+        state.strokeEnergy = 0;
+        state.onBellyNow = false;
+    
+        const anim = ANIMALS[state.animalIndex];
+        buildAnimalSVG(anim);
+        updateProgressBarUI();
+    
+        state.transitioning = true;
+        state.transitionPhase = 'enter';
+        state.transitionTime = 0;
+        Sound.playPopIn(anim.laughPitch);
+      }
+    
+      /* =========================================================================
+         Pointer & Touch Event Handling (Multi-input friendly for 5-year-old)
+         ========================================================================= */
+      function handlePointerDown(clientX, clientY, pointerId = null) {
+        Sound.unlock();
+        const pos = clientToSVG(clientX, clientY);
+        state.isPointerDown = true;
+        state.activePointerId = pointerId;
+        state.hasInteracted = true;
+        state.idleSeconds = 0;
+    
+        state.pointerX = pos.x;
+        state.pointerY = pos.y;
+        state.lastPointerX = pos.x;
+        state.lastPointerY = pos.y;
+    
+        // Gentle tap directly on belly also gives a tiny tickle feedback
+        const animal = ANIMALS[state.animalIndex];
+        if (!state.transitioning && isPointOnBelly(pos.x, pos.y, animal)) {
+          state.onBellyNow = true;
+          state.strokeEnergy = Math.max(state.strokeEnergy, 0.35);
+          addTickleAmount(2.4 * animal.sensitivity, 0.35, pos.x, pos.y);
+          Sound.playSwish(0.35, animal.laughPitch);
+        }
+      }
+    
+      function handlePointerMove(clientX, clientY) {
+        const pos = clientToSVG(clientX, clientY);
+        const dx = pos.x - state.lastPointerX;
+        const dy = pos.y - state.lastPointerY;
+        const dist = Math.hypot(dx, dy);
+    
+        state.pointerX = pos.x;
+        state.pointerY = pos.y;
+        state.idleSeconds = 0;
+    
+        if (dist > 1.5) {
+          const targetAngle = Math.max(-48, Math.min(35, dx * 0.55 - 12));
+          state.featherAngle += (targetAngle - state.featherAngle) * 0.32;
+        }
+    
+        if (state.isPointerDown && !state.transitioning && dist > 0.5) {
+          const animal = ANIMALS[state.animalIndex];
+          // Sample midpoint too so fast strokes across the tummy never miss
+          const midX = (pos.x + state.lastPointerX) * 0.5;
+          const midY = (pos.y + state.lastPointerY) * 0.5;
+          const hit = isPointOnBelly(pos.x, pos.y, animal) || isPointOnBelly(midX, midY, animal);
+    
+          state.onBellyNow = hit;
+    
+          if (hit) {
+            // Speed modulates gauge fill rate!
+            const clampedDist = Math.min(dist, 95);
+            const speedNorm = Math.min(1.0, clampedDist / 42);
+            // Smooth nonlinear speed bonus: faster feather strokes build tickle faster
+            const speedMultiplier = 0.55 + 1.35 * Math.pow(speedNorm, 0.75);
+            const gain = (clampedDist * 0.072) * speedMultiplier * animal.sensitivity;
+    
+            state.strokeEnergy = Math.min(1.0, state.strokeEnergy + 0.16 + speedNorm * 0.25);
+            addTickleAmount(gain, speedNorm, pos.x, pos.y);
+            Sound.playSwish(speedNorm, animal.laughPitch);
+    
+            if (Math.random() < 0.22 + speedNorm * 0.25) {
+              spawnParticle(state.reactionStage >= 2 ? 'heart' : 'spark', pos.x, pos.y, false);
+            }
+          }
+        } else if (!state.isPointerDown) {
+          state.onBellyNow = false;
+        }
+    
+        state.lastPointerX = pos.x;
+        state.lastPointerY = pos.y;
+      }
+    
+      function handlePointerUp() {
+        state.isPointerDown = false;
+        state.activePointerId = null;
+        state.onBellyNow = false;
+      }
+    
+      if (window.PointerEvent) {
+        svg.addEventListener('pointerdown', (e) => {
+          e.preventDefault();
+          if (state.activePointerId === null || !state.isPointerDown) {
+            handlePointerDown(e.clientX, e.clientY, e.pointerId);
+          }
+        }, { passive: false });
+    
+        window.addEventListener('pointermove', (e) => {
+          if (state.isPointerDown && state.activePointerId !== null && e.pointerId !== state.activePointerId) {
+            return;
+          }
+          handlePointerMove(e.clientX, e.clientY);
+        }, { passive: false });
+    
+        window.addEventListener('pointerup', (e) => {
+          if (state.activePointerId === null || e.pointerId === state.activePointerId) {
+            handlePointerUp();
+          }
+        });
+    
+        window.addEventListener('pointercancel', (e) => {
+          if (state.activePointerId === null || e.pointerId === state.activePointerId) {
+            handlePointerUp();
+          }
+        });
+      } else {
+        svg.addEventListener('touchstart', (e) => {
+          e.preventDefault();
+          if (e.touches.length > 0) {
+            const t = e.touches[0];
+            handlePointerDown(t.clientX, t.clientY, t.identifier);
+          }
+        }, { passive: false });
+    
+        window.addEventListener('touchmove', (e) => {
+          e.preventDefault();
+          if (e.touches.length > 0) {
+            const t = e.touches[0];
+            handlePointerMove(t.clientX, t.clientY);
+          }
+        }, { passive: false });
+    
+        window.addEventListener('touchend', () => handlePointerUp());
+        window.addEventListener('touchcancel', () => handlePointerUp());
+    
+        svg.addEventListener('mousedown', (e) => {
+          handlePointerDown(e.clientX, e.clientY, 'mouse');
+        });
+        window.addEventListener('mousemove', (e) => {
+          handlePointerMove(e.clientX, e.clientY);
+        });
+        window.addEventListener('mouseup', () => handlePointerUp());
+      }
+    
+      /* =========================================================================
+         Tickle Progression & 3-Stage Reactions
+         ========================================================================= */
+      function addTickleAmount(delta, speedNorm, px, py) {
+        if (state.transitioning) return;
+    
+        const animal = ANIMALS[state.animalIndex];
+        const prevStage = state.reactionStage;
+        state.gauge = Math.min(STAGE3_THRESHOLD, state.gauge + delta);
+    
+        let newStage = 0;
+        if (state.gauge >= STAGE3_THRESHOLD) {
+          newStage = 3;
+        } else if (state.gauge >= STAGE2_THRESHOLD) {
+          newStage = 2;
+        } else if (state.gauge >= STAGE1_THRESHOLD) {
+          newStage = 1;
+        }
+        state.reactionStage = newStage;
+    
+        // Crossing into Stage 1: joyful chirp + heart pop!
+        if (prevStage < 1 && newStage >= 1) {
+          Sound.playStage1Chirp(animal.laughPitch);
+          for (let i = 0; i < 4; i++) {
+            spawnParticle('heart', px + (Math.random() - 0.5) * 40, py - 20, false);
+          }
+        }
+    
+        // Stage 2: Cute melodic synthesized giggle + full-body quiver!
+        if (newStage === 2) {
+          const intense = state.gauge > 82 || speedNorm > 0.65;
+          Sound.playGiggle(animal.laughPitch, intense);
+          if (prevStage < 2) {
+            for (let i = 0; i < 7; i++) {
+              spawnParticle(i % 2 === 0 ? 'heart' : 'star', 620 + (Math.random() - 0.5) * 140, 460, false);
+            }
+          }
+        }
+    
+        // Stage 3: 100%! Big roly-poly tumble, stars & hearts burst, switch to next animal!
+        if (newStage === 3 && !state.transitioning) {
+          triggerStage3Celebration();
+        }
+      }
+    
+      function triggerStage3Celebration() {
+        const animal = ANIMALS[state.animalIndex];
+        state.transitioning = true;
+        state.transitionPhase = 'celebrate';
+        state.transitionTime = 0;
+        state.onBellyNow = false;
+    
+        navBadges[state.animalIndex].completed = true;
+        updateProgressBarUI();
+    
+        Sound.playRollAndSparkle(animal.laughPitch);
+        spawnCelebrationBurst();
+      }
+    
+      /* =========================================================================
+         Main Animation Loop (60fps, runs continuously forever even when idle)
+         ========================================================================= */
+      let lastTimestamp = performance.now();
+    
+      function update(now) {
+        const dt = Math.min(0.05, Math.max(0.001, (now - lastTimestamp) / 1000));
+        lastTimestamp = now;
+        const tSec = now / 1000;
+    
+        if (!state.isPointerDown) {
+          state.idleSeconds += dt;
+        }
+        state.strokeEnergy = Math.max(0, state.strokeEnergy - dt * 1.65);
+    
+        updateBackground(tSec, dt);
+        updateParticles(dt);
+        updateGaugeUI(tSec, dt);
+        updateAnimalAnimation(tSec, dt);
+        updateFeather(tSec, dt);
+    
+        requestAnimationFrame(update);
+      }
+    
+      function updateBackground(tSec, dt) {
+        // Rotating sun & pulsing glow
+        sunRaysGroup.setAttribute('transform', `rotate(${(tSec * 10) % 360})`);
+        const sunScale = 1 + Math.sin(tSec * 1.8) * 0.06;
+        sunAura.setAttribute('transform', `scale(${sunScale})`);
+    
+        // Drifting clouds
+        for (const c of clouds) {
+          c.x += c.speed * dt;
+          if (c.x > 1340) c.x = -140;
+          const bobY = c.y + Math.sin(tSec * 0.7 + c.x * 0.01) * 5;
+          c.node.setAttribute('transform', `translate(${c.x.toFixed(1)}, ${bobY.toFixed(1)}) scale(${c.scale})`);
+        }
+    
+        // Swaying meadow grass & flowers
+        for (const g of grassBlades) {
+          const sway = Math.sin(tSec * g.speed + g.phase) * g.amp;
+          g.node.setAttribute('transform', `rotate(${sway.toFixed(2)})`);
+        }
+    
+        // Fluttering butterflies
+        for (const b of butterflies) {
+          const bx = b.baseX + Math.sin(tSec * b.speed + b.phase) * b.rx;
+          const by = b.baseY + Math.cos(tSec * b.speed * 1.4 + b.phase) * b.ry;
+          const dx = Math.cos(tSec * b.speed + b.phase);
+          const tilt = dx * 14;
+          const flap = 0.35 + 0.65 * Math.abs(Math.sin(tSec * 13 + b.phase));
+          b.node.setAttribute('transform', `translate(${bx.toFixed(1)}, ${by.toFixed(1)}) rotate(${tilt.toFixed(1)})`);
+          b.leftWing.setAttribute('transform', `scale(${flap.toFixed(2)}, 1)`);
+          b.rightWing.setAttribute('transform', `scale(${flap.toFixed(2)}, 1)`);
+        }
+      }
+    
+      function updateParticles(dt) {
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.life += dt;
+          if (p.life >= p.maxLife) {
+            if (p.node.parentNode) p.node.parentNode.removeChild(p.node);
+            particles.splice(i, 1);
+            continue;
+          }
+          p.vy += p.gravity * dt;
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.rot += p.vRot * dt;
+    
+          const prog = p.life / p.maxLife;
+          const alpha = prog < 0.2 ? prog / 0.2 : (1 - (prog - 0.2) / 0.8);
+          const sc = p.scale * (prog < 0.25 ? 0.6 + prog * 1.6 : 1.0 - prog * 0.25);
+          p.node.setAttribute('opacity', Math.max(0, alpha).toFixed(2));
+          p.node.setAttribute('transform', `translate(${p.x.toFixed(1)}, ${p.y.toFixed(1)}) rotate(${p.rot.toFixed(1)}) scale(${sc.toFixed(2)})`);
+        }
+      }
+    
+      function updateGaugeUI(tSec, dt) {
+        state.displayedGauge += (state.gauge - state.displayedGauge) * Math.min(1, dt * 10);
+        const pct = Math.max(0, Math.min(1, state.displayedGauge / 100));
+        const maxH = 450;
+        const h = maxH * pct;
+        const y = 640 - h;
+    
+        gaugeFillRect.setAttribute('y', y.toFixed(1));
+        gaugeFillRect.setAttribute('height', h.toFixed(1));
+        gaugeWaveTop.setAttribute('cy', y.toFixed(1));
+        gaugeWaveTop.setAttribute('opacity', pct > 0.01 ? '0.85' : '0');
+    
+        // Stage 1 & 2 Star Milestones light up
+        const s1Active = state.displayedGauge >= STAGE1_THRESHOLD;
+        const s2Active = state.displayedGauge >= STAGE2_THRESHOLD;
+    
+        markerIcon1.setAttribute('fill', s1Active ? '#ffd43b' : '#ffd8e6');
+        const sc1 = s1Active ? (1.12 + Math.sin(tSec * 6) * 0.06) : 1.0;
+        markerStage1.setAttribute('transform', `translate(118, 514) scale(${sc1.toFixed(3)})`);
+    
+        markerIcon2.setAttribute('fill', s2Active ? '#ffd43b' : '#ffd8e6');
+        const sc2 = s2Active ? (1.16 + Math.sin(tSec * 8) * 0.08) : 1.0;
+        markerStage2.setAttribute('transform', `translate(118, 361) scale(${sc2.toFixed(3)})`);
+    
+        // Top Heart Pulse
+        const heartPulse = state.reactionStage >= 2
+          ? 1.12 + Math.sin(tSec * 11) * 0.10
+          : (1.0 + Math.sin(tSec * 2.5) * 0.04);
+        markerStage3.setAttribute('transform', `translate(118, 168) scale(${heartPulse.toFixed(3)})`);
+      }
+    
+      function updateAnimalAnimation(tSec, dt) {
+        if (!rig) return;
+        const animal = ANIMALS[state.animalIndex];
+    
+        // 1) Handle Stage 3 Roll, Exit & Next Animal Entry Transitions
+        if (state.transitioning) {
+          state.transitionTime += dt;
+    
+          if (state.transitionPhase === 'celebrate') {
+            const dur = 1.65;
+            const p = Math.min(1, state.transitionTime / dur);
+    
+            // Big delighted roly-poly roll! (Full 360 degree joyful tumble + bounce)
+            const easeRoll = p < 0.72
+              ? (1 - Math.pow(1 - p / 0.72, 2.2)) * 360
+              : 360 + Math.sin(((p - 0.72) / 0.28) * Math.PI * 2) * 10;
+            const hopY = p < 0.72
+              ? -Math.sin((p / 0.72) * Math.PI) * 95
+              : -Math.abs(Math.sin(((p - 0.72) / 0.28) * Math.PI)) * 28;
+    
+            animalRollWrap.setAttribute('transform', `translate(0, ${(hopY + 35).toFixed(1)}) rotate(${easeRoll.toFixed(1)}) translate(0, -35)`);
+    
+            // Extra celebratory sparkles midway
+            if (Math.random() < 0.35) {
+              spawnParticle(Math.random() < 0.5 ? 'star' : 'heart', 620 + (Math.random() - 0.5) * 210, 500 + (Math.random() - 0.5) * 140, false);
+            }
+    
+            setFacialExpression(true, 1.0);
+    
+            if (p >= 1) {
+              state.transitionPhase = 'exit';
+              state.transitionTime = 0;
+            }
+          } else if (state.transitionPhase === 'exit') {
+            const dur = 0.55;
+            const p = Math.min(1, state.transitionTime / dur);
+            const ease = p * p;
+            const slideX = ease * 680;
+            const hopY = -Math.sin(p * Math.PI * 2) * 32;
+            animalEnterWrap.setAttribute('transform', `translate(${slideX.toFixed(1)}, ${hopY.toFixed(1)}) scale(${(1 - ease * 0.25).toFixed(2)})`);
+            animalShadow.setAttribute('opacity', (1 - ease).toFixed(2));
+    
+            if (p >= 1) {
+              animalRollWrap.setAttribute('transform', 'translate(0,0) rotate(0)');
+              switchToAnimal(state.animalIndex + 1);
+            }
+          } else if (state.transitionPhase === 'enter') {
+            const dur = 0.62;
+            const p = Math.min(1, state.transitionTime / dur);
+            // Elastic pop-in from left
+            const backOut = 1 - Math.pow(1 - p, 3);
+            const slideX = -650 * (1 - backOut);
+            const bounceScaleY = 1 + Math.sin(p * Math.PI * 2.5) * (1 - p) * 0.18;
+            const bounceScaleX = 1 - Math.sin(p * Math.PI * 2.5) * (1 - p) * 0.12;
+    
+            animalRollWrap.setAttribute('transform', 'translate(0,0) rotate(0)');
+            animalEnterWrap.setAttribute('transform', `translate(${slideX.toFixed(1)}, 0) scale(${bounceScaleX.toFixed(3)}, ${bounceScaleY.toFixed(3)})`);
+            animalShadow.setAttribute('opacity', backOut.toFixed(2));
+            setFacialExpression(false, 0);
+    
+            if (p >= 1) {
+              animalEnterWrap.setAttribute('transform', 'translate(0, 0) scale(1, 1)');
+              animalShadow.setAttribute('opacity', '1');
+              state.transitioning = false;
+              state.transitionPhase = 'none';
+            }
+          }
+          return;
+        }
+    
+        // 2) Living Idle Animations (Breathing, Blinking, Ear & Tail Twitches)
+        const breathSpeed = 2.1 + state.reactionStage * 0.9;
+        const breathAmp = 0.024 + state.strokeEnergy * 0.02;
+        const breathX = 1 + Math.sin(tSec * breathSpeed) * breathAmp;
+        const breathY = 1 - Math.sin(tSec * breathSpeed) * (breathAmp * 0.75);
+        rig.torsoBreath.setAttribute('transform', `scale(${breathX.toFixed(4)}, ${breathY.toFixed(4)})`);
+    
+        // Blinking
+        state.blinkTimer -= dt;
+        if (state.blinkTimer <= 0) {
+          state.blinkDuration = 0.15;
+          state.blinkTimer = 2.4 + Math.random() * 2.8;
+        }
+        if (state.blinkDuration > 0) {
+          state.blinkDuration -= dt;
+        }
+    
+        // Ear twitching
+        state.earTwitchTimer -= dt;
+        if (state.earTwitchTimer <= 0) {
+          state.earTwitchDuration = 0.32;
+          state.earTwitchTimer = 2.0 + Math.random() * 2.6;
+        }
+        let earTwitchAngle = 0;
+        if (state.earTwitchDuration > 0) {
+          state.earTwitchDuration -= dt;
+          earTwitchAngle = Math.sin(state.earTwitchDuration * 36) * 9;
+        }
+    
+        // Tail wagging (gentle in idle, fast when tickled!)
+        const wagSpeed = 2.6 + state.reactionStage * 4.5 + state.strokeEnergy * 6;
+        const wagAmp = 8 + state.reactionStage * 10 + state.strokeEnergy * 12;
+        const tailAngle = Math.sin(tSec * wagSpeed) * wagAmp;
+        rig.tailPivot.setAttribute('transform', `translate(${rig.tailBaseX}, ${rig.tailBaseY}) rotate(${tailAngle.toFixed(1)})`);
+    
+        // 3) Stage 0 / Stage 1 (Wriggle!) / Stage 2 (Full-body Quiver & Laugh!)
+        const activeTickle = state.onBellyNow || state.strokeEnergy > 0.12;
+        let wiggleRot = Math.sin(tSec * 1.6) * 1.2;
+        let wiggleX = 0;
+        let wiggleY = 0;
+        let armWave = Math.sin(tSec * 2.0) * 5;
+        let footKick = Math.sin(tSec * 1.9) * 4;
+        let headTilt = Math.sin(tSec * 1.5) * 2.2;
+    
+        if (state.reactionStage === 1 || (state.reactionStage === 0 && activeTickle)) {
+          // Stage 1: Squirmy wriggle side-to-side ("kunekune")
+          const mult = state.reactionStage >= 1 ? 1.0 : 0.55;
+          wiggleRot = Math.sin(tSec * 9.5) * (8.5 * mult);
+          wiggleX = Math.sin(tSec * 9.5) * (10 * mult);
+          armWave = Math.sin(tSec * 13) * (20 * mult);
+          footKick = Math.cos(tSec * 12) * (14 * mult);
+          headTilt = -Math.sin(tSec * 9.5) * (6.5 * mult);
+        } else if (state.reactionStage >= 2) {
+          // Stage 2: Full-body quivering + rapid happy flailing!
+          const quiverX = Math.sin(tSec * 46) * (4.5 + state.strokeEnergy * 3.5);
+          const quiverY = Math.cos(tSec * 52) * (3.5 + state.strokeEnergy * 2.5);
+          wiggleRot = Math.sin(tSec * 12) * 10.5 + Math.sin(tSec * 42) * 2.2;
+          wiggleX = Math.sin(tSec * 12) * 12 + quiverX;
+          wiggleY = quiverY;
+          armWave = Math.sin(tSec * 19) * 28;
+          footKick = Math.sin(tSec * 21) * 22;
+          headTilt = Math.sin(tSec * 14) * 9;
+        }
+    
+        animalWiggleWrap.setAttribute('transform', `translate(${wiggleX.toFixed(1)}, ${wiggleY.toFixed(1)}) rotate(${wiggleRot.toFixed(2)})`);
+        rig.headGroup.setAttribute('transform', `translate(0, -145) rotate(${headTilt.toFixed(2)})`);
+    
+        // Apply ear rotations
+        const earBasePositions = {
+          cat: [[-66, -66], [66, -66]],
+          dog: [[-88, -50], [88, -50]],
+          rabbit: [[-44, -84], [44, -84]],
+          panda: [[-78, -74], [78, -74]],
+          koala: [[-94, -36], [94, -36]]
+        }[animal.id];
+    
+        const earExcited = (state.reactionStage * 4 + state.strokeEnergy * 6) * Math.sin(tSec * 15);
+        rig.leftEarPivot.setAttribute(
+          'transform',
+          `translate(${earBasePositions[0][0]}, ${earBasePositions[0][1]}) rotate(${(-earTwitchAngle - earExcited).toFixed(1)})`
+        );
+        rig.rightEarPivot.setAttribute(
+          'transform',
+          `translate(${earBasePositions[1][0]}, ${earBasePositions[1][1]}) rotate(${(earTwitchAngle + earExcited).toFixed(1)})`
+        );
+    
+        // Arms & Feet movement
+        rig.leftArmPivot.setAttribute('transform', `translate(${-rig.armX}, -32) rotate(${(-armWave).toFixed(1)})`);
+        rig.rightArmPivot.setAttribute('transform', `translate(${rig.armX}, -32) rotate(${(armWave).toFixed(1)})`);
+        rig.leftFoot.setAttribute('transform', `translate(${-rig.footOffsetX}, ${136 - Math.max(0, footKick * 0.5)}) rotate(${(-footKick * 0.6).toFixed(1)})`);
+        rig.rightFoot.setAttribute('transform', `translate(${rig.footOffsetX}, ${136 - Math.max(0, -footKick * 0.5)}) rotate(${(-footKick * 0.6).toFixed(1)})`);
+    
+        // Belly glow highlight when tickled
+        const haloAlpha = Math.min(0.95, state.strokeEnergy * 0.85 + (state.reactionStage >= 1 ? 0.25 : 0));
+        rig.bellyHalo.setAttribute('opacity', haloAlpha.toFixed(2));
+    
+        // Facial expression update
+        const isLaughingFace = activeTickle || state.reactionStage >= 1;
+        setFacialExpression(isLaughingFace, Math.max(state.strokeEnergy, state.reactionStage * 0.4));
+      }
+    
+      function setFacialExpression(happy, intensity) {
+        if (!rig) return;
+        if (happy) {
+          rig.eyesOpenGroup.setAttribute('opacity', '0');
+          rig.eyesBlinkGroup.setAttribute('opacity', '0');
+          rig.eyesHappyGroup.setAttribute('opacity', '1');
+          rig.mouthCalm.setAttribute('opacity', '0');
+          rig.mouthLaugh.setAttribute('opacity', '1');
+          const cheekAlpha = Math.min(1, 0.72 + intensity * 0.28);
+          rig.leftCheek.setAttribute('opacity', cheekAlpha.toFixed(2));
+          rig.rightCheek.setAttribute('opacity', cheekAlpha.toFixed(2));
+        } else {
+          const blinking = state.blinkDuration > 0;
+          rig.eyesOpenGroup.setAttribute('opacity', blinking ? '0' : '1');
+          rig.eyesBlinkGroup.setAttribute('opacity', blinking ? '1' : '0');
+          rig.eyesHappyGroup.setAttribute('opacity', '0');
+          rig.mouthCalm.setAttribute('opacity', '1');
+          rig.mouthLaugh.setAttribute('opacity', '0');
+          rig.leftCheek.setAttribute('opacity', '0.52');
+          rig.rightCheek.setAttribute('opacity', '0.52');
+        }
+      }
+    
+      /* =========================================================================
+         Feather Animation (Prominent Intro Invitation & Finger Following)
+         ========================================================================= */
+      function updateFeather(tSec, dt) {
+        const animal = ANIMALS[state.animalIndex];
+        const showGuideAnimation = (!state.hasInteracted || state.idleSeconds > 3.2) && !state.isPointerDown;
+    
+        if (showGuideAnimation) {
+          // Prominent figure-8 tickling motion right over the animal's tummy to invite touch!
+          const centerX = 620 + animal.bellyCx;
+          const centerY = 535 + animal.bellyCy;
+          const sweepX = Math.sin(tSec * 3.1) * (animal.bellyRx * 0.62);
+          const sweepY = Math.sin(tSec * 6.2) * (animal.bellyRy * 0.26);
+    
+          const targetX = centerX + sweepX;
+          const targetY = centerY + sweepY;
+    
+          state.featherX += (targetX - state.featherX) * Math.min(1, dt * 8);
+          state.featherY += (targetY - state.featherY) * Math.min(1, dt * 8);
+    
+          const guideAngle = Math.cos(tSec * 3.1) * 22 - 10;
+          const pulseScale = 1.08 + Math.sin(tSec * 4.5) * 0.08;
+    
+          featherLayer.setAttribute('transform', `translate(${state.featherX.toFixed(1)}, ${state.featherY.toFixed(1)})`);
+          featherGraphic.setAttribute('transform', `rotate(${guideAngle.toFixed(1)}) scale(${pulseScale.toFixed(3)})`);
+          featherGlowRing.setAttribute('opacity', (0.65 + Math.sin(tSec * 5) * 0.3).toFixed(2));
+          featherGlowRing.setAttribute('transform', `scale(${(1.2 + Math.sin(tSec * 5) * 0.25).toFixed(2)})`);
+    
+          if (Math.random() < 0.09) {
+            spawnParticle('spark', state.featherX, state.featherY, false);
+          }
+        } else {
+          // Crisp, silky follow to finger / mouse pointer
+          const followRate = state.isPointerDown ? 26 : 16;
+          state.featherX += (state.pointerX - state.featherX) * Math.min(1, dt * followRate);
+          state.featherY += (state.pointerY - state.featherY) * Math.min(1, dt * followRate);
+    
+          // Gentle return of feather tilt
+          state.featherAngle += (-12 - state.featherAngle) * Math.min(1, dt * 5);
+          const tickleFlutter = state.onBellyNow ? Math.sin(tSec * 34) * 7 : 0;
+          const activeScale = state.isPointerDown ? 1.06 : 1.0;
+    
+          featherLayer.setAttribute('transform', `translate(${state.featherX.toFixed(1)}, ${state.featherY.toFixed(1)})`);
+          featherGraphic.setAttribute('transform', `rotate(${(state.featherAngle + tickleFlutter).toFixed(1)}) scale(${activeScale})`);
+          featherGlowRing.setAttribute('opacity', state.onBellyNow ? '0.9' : '0.35');
+          featherGlowRing.setAttribute('transform', state.onBellyNow ? 'scale(1.35)' : 'scale(0.9)');
+        }
+      }
+    
+      /* =========================================================================
+         Bootstrapping
+         ========================================================================= */
+      initBackground();
+      initProgressBar();
+      buildAnimalSVG(ANIMALS[0]);
+      updateProgressBarUI();
+    
+      // Prevent iOS Safari pinch/double-tap zoom gestures so 5yo play is uninterrupted
+      document.addEventListener('gesturestart', (e) => e.preventDefault(), { passive: false });
+      document.addEventListener('gesturechange', (e) => e.preventDefault(), { passive: false });
+      document.addEventListener('contextmenu', (e) => e.preventDefault());
+    
+      requestAnimationFrame(update);
+    })();
+    </script>
+    </body>
+    </html>
+    
