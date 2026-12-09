@@ -1,0 +1,1522 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0d4a72">
+<title>🐧</title>
+<style>
+html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#0b3d63;
+  touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;
+  -webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+canvas{position:fixed;left:0;top:0;display:block;touch-action:none;-webkit-user-select:none;user-select:none}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+/*
+  e01 水中おならバブルダッシュ
+  - ペンギン（フンボルトペンギン）のおしりを押すと「ぷくー」とためて、離すと泡がブクッと出て前へ進む。
+  - 泡は昇りながらイワシの群れを巻き込む。
+  - 数回目（または時間経過）で特大の泡に包まれ、水面まで一気に運ばれる（＝一度だけの大きな変化）。
+  - 文字・数字は一切描かない。音は WebAudio で合成。
+*/
+(() => {
+'use strict';
+
+// ---------------------------------------------------------------- utils
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d', { alpha: false });
+const TAU = Math.PI * 2;
+const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+const lerp = (a, b, t) => a + (b - a) * t;
+const rnd = (a, b) => a + Math.random() * (b - a);
+const sm = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
+const ease = (k, dt) => 1 - Math.exp(-k * dt);
+function hash(n) { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); }
+function vnoise(x) { const i = Math.floor(x), f = x - i, u = f * f * (3 - 2 * f); return lerp(hash(i), hash(i + 1), u); }
+function mk(w, h) { const c = document.createElement('canvas'); c.width = Math.max(1, Math.ceil(w)); c.height = Math.max(1, Math.ceil(h)); return c; }
+function seeded(s) { let x = Math.floor(s * 7919) % 2147483647 || 1; return () => { x = (x * 16807) % 2147483647; return (x - 1) / 2147483646; }; }
+function angLerp(a, b, k) { let d = b - a; while (d > Math.PI) d -= TAU; while (d < -Math.PI) d += TAU; return a + d * k; }
+function rrect(g, x, y, w, h, r) { g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+const NOADAPT = /noadapt/.test(location.search);
+
+// ---------------------------------------------------------------- viewport / world constants
+// 世界の単位: 1 = 画面の短辺。y は水面が 0、下向きが正。
+let W = 1, H = 1, DPR = 1, Z = 1, VW = 1, VH = 1, quality = 1;
+const SB = 3.4;     // 海底の深さ
+const LU = 0.30;    // ペンギンの体長
+const RG = 0.36;    // 特大の泡の半径
+let camY0 = 2.5, camY1 = -0.4, camX = 0, camY = 2.5;
+const SP = {};
+
+// ---------------------------------------------------------------- state
+const ST = { phase: 'deep', t: 0, elapsed: 0, fartCount: 0, lastInput: 0, interacted: false,
+  fade: 1, flash: 0, hintA: 0, hintT: 0, gullT: 4, liftEvt: false, giantDone: false };
+const P = { x: 0, y: 0, vx: 0.08, vy: 0, ang: 0, spin: 0, spinV: 0, puff: 0, holding: false, self: false,
+  holdT: 0, aim: 0, trail: 0, rehold: 0, flapPh: 0, flapA: 0.1, kick: 0, happyT: 0, blinkT: 3, eye: 'open',
+  air: false, inBubble: false, idleT: 0 };
+const G = { active: false, t: 0, rt: 0, bt: 0, stage: '', b: null, school: null, sx: 0, sy: 0, dome: 0, push: 0 };
+let bubbles = [], drops = [], mists = [], foams = [], dist = [], snow = [], schools = [], gulls = [], RAYS = [], CLOUDS = [];
+let jelly = null;
+const WX = new Float32Array(41), WYS = new Float32Array(41);
+
+// ---------------------------------------------------------------- audio (WebAudio synth)
+const AU = {
+  c: null, out: null, noise: null, hum: null, ambU: null, ambS: null, last: {},
+  unlock() {
+    try {
+      if (!this.c) {
+        const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+        try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+        const c = this.c = new AC();
+        const comp = c.createDynamicsCompressor();
+        comp.threshold.value = -16; comp.knee.value = 10; comp.ratio.value = 5; comp.attack.value = 0.003; comp.release.value = 0.25;
+        this.out = c.createGain(); this.out.gain.value = 0.9;
+        this.out.connect(comp); comp.connect(c.destination);
+        const len = Math.floor(c.sampleRate * 2), nb = c.createBuffer(1, len, c.sampleRate), d = nb.getChannelData(0);
+        for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+        this.noise = nb;
+        this.ambient();
+      }
+      if (this.c.state !== 'running') { const p = this.c.resume(); if (p && p.catch) p.catch(() => {}); }
+      const s = this.c.createBufferSource(); s.buffer = this.c.createBuffer(1, 1, 22050); s.connect(this.c.destination); s.start(0);
+    } catch (e) {}
+  },
+  ok(key, gap) {
+    if (!this.c) return false;
+    if (key) { const n = performance.now() / 1000, l = this.last[key]; if (l !== undefined && n - l < gap) return false; this.last[key] = n; }
+    return true;
+  },
+  T() { return this.c.currentTime + 0.01; },
+  env(g, t, a, peak, d, hold) {
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + a);
+    if (hold) g.gain.setValueAtTime(peak, t + a + hold);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + a + (hold || 0) + d);
+  },
+  // 泡が出る「ブクッ」：ピッチが上がるサイン波
+  blub(t, f, vol, dur) {
+    const c = this.c, o = c.createOscillator(), g = c.createGain();
+    o.type = 'sine'; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * 2.5, t + dur * 0.8);
+    this.env(g, t, 0.006, vol, dur);
+    o.connect(g); g.connect(this.out); o.start(t); o.stop(t + dur + 0.05);
+  },
+  nz(t, dur, vol, type, f0, f1, q) {
+    const c = this.c, s = c.createBufferSource(); s.buffer = this.noise;
+    const fl = c.createBiquadFilter(); fl.type = type; fl.Q.value = q || 0.7;
+    fl.frequency.setValueAtTime(f0, t); fl.frequency.exponentialRampToValueAtTime(f1, t + dur);
+    const g = c.createGain(); this.env(g, t, 0.008, vol, dur);
+    s.connect(fl); fl.connect(g); g.connect(this.out); s.start(t, Math.random() * 1.2); s.stop(t + dur + 0.1);
+  },
+  tone(t, f0, f1, dur, vol, type) {
+    const c = this.c, o = c.createOscillator(), g = c.createGain();
+    o.type = type || 'sine'; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+    this.env(g, t, 0.005, vol, dur);
+    o.connect(g); g.connect(this.out); o.start(t); o.stop(t + dur + 0.05);
+  },
+  // 「ぶぶぶ」：のこぎり波を振幅で刻んでこもらせる（水中なので低域だけ）
+  buzz(t, dur, f, vol, am, lp) {
+    const c = this.c;
+    const o = c.createOscillator(); o.type = 'sawtooth';
+    o.frequency.setValueAtTime(f * 1.2, t); o.frequency.linearRampToValueAtTime(f, t + dur * 0.3); o.frequency.linearRampToValueAtTime(f * 0.78, t + dur);
+    const fm = c.createOscillator(); fm.frequency.value = 7 + Math.random() * 5;
+    const fmg = c.createGain(); fmg.gain.value = f * 0.12; fm.connect(fmg); fmg.connect(o.frequency);
+    const amg = c.createGain(); amg.gain.value = 0.55;
+    const lfo = c.createOscillator(); lfo.type = 'square';
+    lfo.frequency.setValueAtTime(am, t); lfo.frequency.linearRampToValueAtTime(am * 0.7, t + dur);
+    const lg = c.createGain(); lg.gain.value = 0.45; lfo.connect(lg); lg.connect(amg.gain);
+    const fl = c.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.value = lp; fl.Q.value = 2.5;
+    const g = c.createGain();
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.02);
+    g.gain.setValueAtTime(vol, t + dur * 0.75); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(amg); amg.connect(fl); fl.connect(g); g.connect(this.out);
+    [o, fm, lfo].forEach(n => { n.start(t); n.stop(t + dur + 0.05); });
+  },
+  fart(c) {
+    if (!this.ok()) return; const t = this.T();
+    const dur = 0.16 + 0.55 * c;
+    this.blub(t, 80 + Math.random() * 20, 0.75, 0.16 + 0.08 * c);
+    this.buzz(t + 0.005, dur, 92 - 28 * c + Math.random() * 10, 0.32, 24 + Math.random() * 8, 420 + 300 * c);
+    const n = 1 + Math.round(c * 4);
+    for (let i = 1; i <= n; i++) this.blub(t + i * (dur / (n + 0.5)), 110 + Math.random() * 90, 0.35, 0.12);
+  },
+  giant() {
+    if (!this.ok()) return; const t = this.T();
+    this.blub(t, 55, 0.95, 0.32);
+    this.buzz(t, 1.45, 60, 0.42, 15, 520);
+    this.tone(t, 75, 38, 0.7, 0.5, 'sine');
+    for (let i = 0; i < 12; i++) this.blub(t + 0.1 + i * 0.105, 70 + Math.random() * 90, 0.42, 0.16);
+  },
+  rise() {
+    if (!this.ok()) return; const t = this.T();
+    this.nz(t, 2.0, 0.16, 'bandpass', 180, 1400, 1.2);
+    for (let i = 0; i < 16; i++) this.blub(t + i * 0.12 + Math.random() * 0.05, 200 + Math.random() * 300 + i * 25, 0.12, 0.09);
+  },
+  bigSplash() {
+    if (!this.ok()) return; const t = this.T();
+    this.nz(t, 1.3, 0.7, 'lowpass', 6000, 500, 0.5);
+    this.nz(t + 0.05, 0.9, 0.3, 'highpass', 2500, 5000, 0.5);
+    this.tone(t, 110, 45, 0.45, 0.55, 'sine');
+    for (let i = 0; i < 6; i++) this.nz(t + 0.5 + i * 0.13 + Math.random() * 0.06, 0.12, 0.12, 'bandpass', 2500 + Math.random() * 1500, 1500, 1.5);
+  },
+  splash(s) {
+    if (!this.ok('spl', 0.12)) return; const t = this.T();
+    this.nz(t, 0.18 + 0.45 * s, 0.22 + 0.45 * s, 'lowpass', 3500 + 2000 * s, 600, 0.6);
+    if (s > 0.5) this.tone(t, 130, 60, 0.25, 0.25 * s, 'sine');
+  },
+  plip() { // 魚が水に戻る小さな音
+    if (!this.ok('plip', 0.07)) return; const t = this.T();
+    this.tone(t, 900 + Math.random() * 500, 2200, 0.05, 0.12, 'sine');
+    this.nz(t, 0.08, 0.05, 'highpass', 2500, 4000, 0.7);
+  },
+  pop(r) {
+    if (!this.ok('pop', 0.06)) return; const t = this.T();
+    const f = clamp(700 - r * 3000, 260, 700);
+    this.tone(t, f, f * 2.4, 0.07, 0.3 + Math.min(0.2, r * 2.5), 'sine');
+    this.nz(t, 0.04, 0.05, 'highpass', 3000, 5000, 0.7);
+  },
+  sparkle() {
+    if (!this.ok('spk', 0.8)) return; const t = this.T();
+    const notes = [1568, 1760, 2093, 2349, 2637, 3136];
+    for (let i = 0; i < 3; i++) this.tone(t + i * 0.06, notes[Math.floor(Math.random() * notes.length)], 4000, 0.4, 0.05, 'sine');
+  },
+  tick() { if (!this.ok('tick', 0.09)) return; this.blub(this.T(), 300 + Math.random() * 250, 0.08, 0.06); },
+  tiny() { if (!this.ok('tiny', 0.3)) return; const t = this.T(); this.blub(t, 170, 0.25, 0.1); this.blub(t + 0.08, 240, 0.12, 0.07); },
+  call(delay) { // ペンギンのうれしい声
+    if (!this.ok()) return; let t = this.T() + (delay || 0);
+    for (let k = 0; k < 2; k++) {
+      const c = this.c, o = c.createOscillator(), bp = c.createBiquadFilter(), g = c.createGain();
+      o.type = 'sawtooth';
+      o.frequency.setValueAtTime(460, t); o.frequency.linearRampToValueAtTime(700, t + 0.06); o.frequency.linearRampToValueAtTime(540, t + 0.17);
+      bp.type = 'bandpass'; bp.frequency.value = 1150; bp.Q.value = 2.2;
+      this.env(g, t, 0.015, 0.2, 0.16);
+      o.connect(bp); bp.connect(g); g.connect(this.out); o.start(t); o.stop(t + 0.22);
+      t += 0.21;
+    }
+  },
+  gull() {
+    if (!this.ok('gull', 3)) return; let t = this.T();
+    for (let k = 0; k < 2; k++) {
+      const c = this.c, o = c.createOscillator(), bp = c.createBiquadFilter(), g = c.createGain();
+      o.type = 'sawtooth';
+      o.frequency.setValueAtTime(1200, t); o.frequency.linearRampToValueAtTime(1500, t + 0.07); o.frequency.linearRampToValueAtTime(900, t + 0.32);
+      bp.type = 'bandpass'; bp.frequency.value = 1700; bp.Q.value = 3;
+      this.env(g, t, 0.03, 0.14, 0.3);
+      o.connect(bp); bp.connect(g); g.connect(this.out); o.start(t); o.stop(t + 0.4);
+      t += 0.42;
+    }
+  },
+  // ためている間の「んむむむ〜」
+  chargeStart() {
+    if (!this.ok()) return; this.chargeStop();
+    const c = this.c, t = this.T();
+    const o = c.createOscillator(); o.type = 'sawtooth';
+    o.frequency.setValueAtTime(105, t); o.frequency.linearRampToValueAtTime(165, t + 1.3); o.frequency.linearRampToValueAtTime(190, t + 2.6);
+    const v = c.createOscillator(); v.frequency.value = 6.5; const vg = c.createGain(); vg.gain.value = 5; v.connect(vg); vg.connect(o.frequency);
+    const fl = c.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.value = 650; fl.Q.value = 3;
+    const g = c.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.07, t + 0.15);
+    o.connect(fl); fl.connect(g); g.connect(this.out); o.start(t); v.start(t);
+    this.hum = { o, v, g };
+  },
+  chargeStop() {
+    if (!this.hum || !this.c) return; const h = this.hum, t = this.c.currentTime; this.hum = null;
+    try {
+      h.g.gain.cancelScheduledValues(t); h.g.gain.setValueAtTime(Math.max(0.0001, h.g.gain.value), t);
+      h.g.gain.exponentialRampToValueAtTime(0.0001, t + 0.05); h.o.stop(t + 0.07); h.v.stop(t + 0.07);
+    } catch (e) {}
+  },
+  ambient() {
+    const c = this.c, t = c.currentTime;
+    // 水中のこもった低い音（ブラウンノイズ）
+    const len = Math.floor(c.sampleRate * 4), b = c.createBuffer(1, len, c.sampleRate), d = b.getChannelData(0);
+    let last = 0; for (let i = 0; i < len; i++) { last = (last + 0.02 * (Math.random() * 2 - 1)) / 1.02; d[i] = last * 3.2; }
+    const s = c.createBufferSource(); s.buffer = b; s.loop = true;
+    const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 360;
+    this.ambU = c.createGain(); this.ambU.gain.setValueAtTime(0.0001, t);
+    this.ambU.gain.exponentialRampToValueAtTime(ST.phase === 'surface' ? 0.06 : 0.2, t + 2);
+    s.connect(lp); lp.connect(this.ambU); this.ambU.connect(this.out); s.start();
+    // 水面の波の音
+    const s2 = c.createBufferSource(); s2.buffer = this.noise; s2.loop = true;
+    const lp2 = c.createBiquadFilter(); lp2.type = 'lowpass'; lp2.frequency.value = 1000;
+    const wg = c.createGain(); wg.gain.value = 0.55;
+    const lfo = c.createOscillator(); lfo.frequency.value = 0.12; const lg = c.createGain(); lg.gain.value = 0.45;
+    lfo.connect(lg); lg.connect(wg.gain);
+    this.ambS = c.createGain(); this.ambS.gain.value = ST.phase === 'surface' ? 0.07 : 0.0001;
+    s2.connect(lp2); lp2.connect(wg); wg.connect(this.ambS); this.ambS.connect(this.out); s2.start(); lfo.start();
+  },
+  toSurface() {
+    if (!this.c) return; const t = this.c.currentTime;
+    this.ambU.gain.cancelScheduledValues(t); this.ambU.gain.setValueAtTime(Math.max(0.0001, this.ambU.gain.value), t);
+    this.ambU.gain.exponentialRampToValueAtTime(0.06, t + 1.5);
+    this.ambS.gain.cancelScheduledValues(t); this.ambS.gain.setValueAtTime(0.0001, t);
+    this.ambS.gain.exponentialRampToValueAtTime(0.07, t + 1.2);
+  }
+};
+
+// ---------------------------------------------------------------- sprites
+function bodyPath(g) {
+  g.beginPath();
+  g.moveTo(-0.47, 0.03);
+  g.bezierCurveTo(-0.36, -0.09, -0.16, -0.185, 0.08, -0.18);
+  g.bezierCurveTo(0.26, -0.175, 0.39, -0.11, 0.41, -0.03);
+  g.bezierCurveTo(0.42, 0.05, 0.33, 0.135, 0.14, 0.175);
+  g.bezierCurveTo(-0.08, 0.215, -0.33, 0.15, -0.47, 0.03);
+  g.closePath();
+}
+function makePenguin(air) {
+  const L = LU * Z * DPR, res = {};
+  { // 体（頭・くちばし込み）
+    const cw = L * 1.25, ch = L * 0.64, c = mk(cw, ch), g = c.getContext('2d');
+    const ox = cw * 0.47, oy = ch * 0.5; g.setTransform(L, 0, 0, L, ox, oy);
+    // しっぽ
+    g.fillStyle = '#1a1f24';
+    g.beginPath(); g.moveTo(-0.40, 0.0); g.quadraticCurveTo(-0.5, -0.012, -0.565, 0.014); g.quadraticCurveTo(-0.5, 0.05, -0.40, 0.07); g.closePath(); g.fill();
+    bodyPath(g);
+    let gr = g.createLinearGradient(0, -0.2, 0, 0.22);
+    gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.7, '#f1f3f0'); gr.addColorStop(1, '#cdd5d6');
+    g.fillStyle = gr; g.fill();
+    g.save(); bodyPath(g); g.clip();
+    // 黒い背中・頭・胸の帯
+    g.beginPath();
+    g.moveTo(-0.62, 0.075);
+    g.bezierCurveTo(-0.36, 0.105, -0.06, 0.085, 0.09, 0.055);
+    g.bezierCurveTo(0.125, 0.11, 0.14, 0.17, 0.15, 0.3);
+    g.lineTo(0.7, 0.3); g.lineTo(0.7, -0.4); g.lineTo(-0.62, -0.4); g.closePath();
+    gr = g.createLinearGradient(0, -0.2, 0, 0.12);
+    gr.addColorStop(0, '#2e363c'); gr.addColorStop(0.5, '#1c2126'); gr.addColorStop(1, '#14181c');
+    g.fillStyle = gr; g.fill();
+    // 目の上から喉へ回る白い帯
+    g.strokeStyle = '#f7f7f4'; g.lineCap = 'round'; g.lineWidth = 0.03;
+    g.beginPath(); g.moveTo(0.36, -0.092); g.quadraticCurveTo(0.235, -0.165, 0.185, -0.07);
+    g.bezierCurveTo(0.16, 0.01, 0.2, 0.105, 0.32, 0.13); g.stroke();
+    // おなかの黒い点
+    g.fillStyle = '#1b2025';
+    [[-0.04, 0.165, 0.008], [0.0, 0.182, 0.007], [-0.12, 0.152, 0.006], [0.035, 0.17, 0.006], [-0.085, 0.186, 0.005], [-0.2, 0.135, 0.005]]
+      .forEach(([x, y, r]) => { g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); });
+    // くちばしの付け根のピンクの肌
+    gr = g.createRadialGradient(0.385, -0.035, 0, 0.385, -0.035, 0.045);
+    gr.addColorStop(0, '#f4a6a2'); gr.addColorStop(0.6, 'rgba(236,150,146,0.8)'); gr.addColorStop(1, 'rgba(230,140,140,0)');
+    g.fillStyle = gr; g.beginPath(); g.ellipse(0.385, -0.035, 0.045, 0.034, 0, 0, TAU); g.fill();
+    // 立体感
+    gr = g.createLinearGradient(0, -0.19, 0, 0.21);
+    gr.addColorStop(0, 'rgba(255,255,255,0.22)'); gr.addColorStop(0.35, 'rgba(255,255,255,0)');
+    gr.addColorStop(0.7, 'rgba(0,10,25,0.05)'); gr.addColorStop(1, 'rgba(0,15,35,0.38)');
+    g.fillStyle = gr; g.fillRect(-0.7, -0.4, 1.4, 0.8);
+    gr = g.createRadialGradient(0.12, -0.14, 0, 0.12, -0.14, 0.22);
+    gr.addColorStop(0, 'rgba(200,235,255,0.25)'); gr.addColorStop(1, 'rgba(200,235,255,0)');
+    g.fillStyle = gr; g.fillRect(-0.7, -0.4, 1.4, 0.8);
+    if (!air) { g.fillStyle = 'rgba(40,130,180,0.13)'; g.fillRect(-0.7, -0.4, 1.4, 0.8); }
+    g.restore();
+    g.lineWidth = 0.006; g.strokeStyle = 'rgba(0,0,0,0.35)'; bodyPath(g); g.stroke();
+    // くちばし
+    g.beginPath(); g.moveTo(0.395, -0.058); g.quadraticCurveTo(0.49, -0.052, 0.565, -0.006);
+    g.quadraticCurveTo(0.505, 0.024, 0.398, 0.03); g.closePath();
+    gr = g.createLinearGradient(0, -0.06, 0, 0.03); gr.addColorStop(0, '#3d4246'); gr.addColorStop(1, '#141618');
+    g.fillStyle = gr; g.fill();
+    g.strokeStyle = 'rgba(0,0,0,0.6)'; g.lineWidth = 0.004;
+    g.beginPath(); g.moveTo(0.41, -0.006); g.quadraticCurveTo(0.49, -0.004, 0.55, -0.005); g.stroke();
+    g.strokeStyle = 'rgba(255,255,255,0.22)'; g.lineWidth = 0.006;
+    g.beginPath(); g.moveTo(0.42, -0.046); g.quadraticCurveTo(0.49, -0.042, 0.54, -0.016); g.stroke();
+    res.body = c; res.ox = ox; res.oy = oy;
+  }
+  { // つばさ（フリッパー）
+    const fw = L * 0.44, fh = L * 0.15, c = mk(fw, fh), g = c.getContext('2d');
+    const ox = fw - L * 0.05, oy = L * 0.055; g.setTransform(L, 0, 0, L, ox, oy);
+    g.beginPath(); g.moveTo(0.03, -0.03); g.bezierCurveTo(-0.08, -0.05, -0.26, -0.03, -0.375, 0.035);
+    g.bezierCurveTo(-0.27, 0.05, -0.1, 0.05, 0.03, 0.035); g.closePath();
+    const gr = g.createLinearGradient(0, -0.05, 0, 0.05); gr.addColorStop(0, '#343c42'); gr.addColorStop(1, '#14181c');
+    g.fillStyle = gr; g.fill();
+    g.strokeStyle = 'rgba(220,228,232,0.4)'; g.lineWidth = 0.005;
+    g.beginPath(); g.moveTo(0.0, 0.036); g.bezierCurveTo(-0.1, 0.048, -0.26, 0.05, -0.37, 0.036); g.stroke();
+    g.strokeStyle = 'rgba(120,150,170,0.35)'; g.lineWidth = 0.004;
+    g.beginPath(); g.moveTo(0.02, -0.028); g.bezierCurveTo(-0.08, -0.046, -0.26, -0.028, -0.37, 0.033); g.stroke();
+    res.flip = c; res.fox = ox; res.foy = oy;
+  }
+  { // あし
+    const fw = L * 0.17, fh = L * 0.1, c = mk(fw, fh), g = c.getContext('2d');
+    const ox = fw - L * 0.025, oy = L * 0.03; g.setTransform(L, 0, 0, L, ox, oy);
+    g.beginPath(); g.moveTo(0.015, -0.015); g.quadraticCurveTo(-0.06, -0.022, -0.13, 0.0); g.lineTo(-0.122, 0.022);
+    g.lineTo(-0.136, 0.045); g.quadraticCurveTo(-0.06, 0.05, 0.015, 0.02); g.closePath();
+    g.fillStyle = '#4e4245'; g.fill();
+    g.save(); g.clip(); g.fillStyle = air ? '#e3a7a0' : '#c99a9c';
+    [[-0.03, 0.0, 0.03], [-0.09, 0.02, 0.025], [0.0, 0.02, 0.02]].forEach(([x, y, r]) => { g.beginPath(); g.ellipse(x, y, r, r * 0.6, 0.3, 0, TAU); g.fill(); });
+    g.restore();
+    res.foot = c; res.fpx = ox; res.fpy = oy;
+  }
+  return res;
+}
+function makeBubble(size) {
+  const c = mk(size, size), g = c.getContext('2d'), r = size / 2;
+  g.translate(r, r);
+  let gr = g.createRadialGradient(0, 0, 0, 0, 0, r);
+  gr.addColorStop(0, 'rgba(180,230,250,0.05)'); gr.addColorStop(0.6, 'rgba(190,235,255,0.09)');
+  gr.addColorStop(0.85, 'rgba(215,245,255,0.36)'); gr.addColorStop(0.95, 'rgba(250,255,255,0.92)');
+  gr.addColorStop(0.985, 'rgba(255,255,255,0.7)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = gr; g.beginPath(); g.arc(0, 0, r, 0, TAU); g.fill();
+  gr = g.createRadialGradient(0, r * 0.5, 0, 0, r * 0.5, r * 0.55);
+  gr.addColorStop(0, 'rgba(230,252,255,0.42)'); gr.addColorStop(1, 'rgba(230,252,255,0)');
+  g.fillStyle = gr; g.beginPath(); g.arc(0, 0, r * 0.97, 0, TAU); g.fill();
+  // 上側の反射（ふちに沿った細い三日月）
+  g.save(); g.beginPath(); g.arc(0, 0, r * 0.9, 0, TAU); g.arc(-r * 0.035, r * 0.055, r * 0.87, 0, TAU, true); g.clip('evenodd');
+  gr = g.createLinearGradient(-r * 0.7, -r * 0.7, r * 0.05, r * 0.05);
+  gr.addColorStop(0, 'rgba(255,255,255,0.75)'); gr.addColorStop(0.5, 'rgba(255,255,255,0.22)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = gr; g.fillRect(-r, -r, r * 2, r * 2); g.restore();
+  gr = g.createRadialGradient(-r * 0.38, -r * 0.5, 0, -r * 0.38, -r * 0.5, r * 0.16);
+  gr.addColorStop(0, 'rgba(255,255,255,0.95)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = gr; g.beginPath(); g.arc(-r * 0.38, -r * 0.5, r * 0.16, 0, TAU); g.fill();
+  gr = g.createRadialGradient(r * 0.45, -r * 0.5, 0, r * 0.45, -r * 0.5, r * 0.06);
+  gr.addColorStop(0, 'rgba(255,255,255,0.8)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = gr; g.beginPath(); g.arc(r * 0.45, -r * 0.5, r * 0.06, 0, TAU); g.fill();
+  return c;
+}
+function makeFish() {
+  const L = 0.058 * Z * DPR, cw = L * 1.12, ch = L * 0.42, ox = cw * 0.53, oy = ch * 0.5, out = [];
+  for (let lv = 0; lv < 3; lv++) {
+    const row = [];
+    for (let f = 0; f < 4; f++) {
+      const bend = [-1, -0.35, 0.35, 1][f] * 0.07;
+      const c = mk(cw, ch), g = c.getContext('2d'); g.setTransform(L, 0, 0, L, ox, oy);
+      const by = x => bend * Math.pow(clamp((0.35 - x) / 0.85, 0, 1), 2);
+      g.beginPath();
+      g.moveTo(0.48, by(0.48));
+      g.quadraticCurveTo(0.36, -0.1 + by(0.36), 0.08, -0.095 + by(0.08));
+      g.quadraticCurveTo(-0.22, -0.075 + by(-0.22), -0.36, -0.02 + by(-0.36));
+      g.lineTo(-0.52, -0.11 + by(-0.52)); g.quadraticCurveTo(-0.44, by(-0.44), -0.52, 0.11 + by(-0.52));
+      g.lineTo(-0.36, 0.02 + by(-0.36));
+      g.quadraticCurveTo(-0.22, 0.07 + by(-0.22), 0.08, 0.09 + by(0.08));
+      g.quadraticCurveTo(0.36, 0.095 + by(0.36), 0.48, by(0.48));
+      g.closePath();
+      const gr = g.createLinearGradient(0, -0.1, 0, 0.1);
+      gr.addColorStop(0, '#1e4862'); gr.addColorStop(0.35, '#4f8299'); gr.addColorStop(0.55, '#bccfd5'); gr.addColorStop(1, '#eef4f5');
+      g.fillStyle = gr; g.fill();
+      g.fillStyle = 'rgba(15,30,40,0.75)';
+      for (let i = 0; i < 7; i++) { const x = 0.24 - i * 0.065; g.beginPath(); g.arc(x, -0.004 + by(x), 0.011, 0, TAU); g.fill(); }
+      g.strokeStyle = 'rgba(40,70,90,0.5)'; g.lineWidth = 0.01;
+      g.beginPath(); g.arc(0.43, by(0.3), 0.14, 2.7, 3.6); g.stroke();
+      g.fillStyle = '#dfe8ea'; g.beginPath(); g.arc(0.38, -0.012 + by(0.38), 0.03, 0, TAU); g.fill();
+      g.fillStyle = '#0b0f12'; g.beginPath(); g.arc(0.385, -0.012 + by(0.38), 0.018, 0, TAU); g.fill();
+      if (lv > 0) {
+        g.globalCompositeOperation = 'source-atop';
+        g.fillStyle = lv === 1 ? 'rgba(220,240,250,0.28)' : 'rgba(245,252,255,0.6)'; g.fillRect(-0.6, -0.2, 1.2, 0.4);
+        g.globalCompositeOperation = 'source-over';
+      }
+      row.push(c);
+    }
+    out.push(row);
+  }
+  return { f: out, ox, oy, w: cw, h: ch };
+}
+function makeRock(v) {
+  const R = seeded(v * 31 + 7), wU = 0.5, hU = 0.3, s = Z * DPR;
+  const cw = wU * s * 1.08, ch = hU * s * 1.12, c = mk(cw, ch), g = c.getContext('2d');
+  const ox = cw * 0.5, oy = ch - 0.025 * s; g.setTransform(s, 0, 0, s, ox, oy);
+  const N = 30; g.beginPath(); g.moveTo(-wU / 2, 0.025);
+  for (let i = 0; i <= N; i++) {
+    const u = i / N, x = -wU / 2 + u * wU, env = Math.pow(Math.sin(Math.PI * u), 0.55 + v * 0.12);
+    const n = 0.82 + 0.4 * (vnoise(u * 5 + v * 17) - 0.5) + 0.14 * (vnoise(u * 14 + v * 5) - 0.5);
+    g.lineTo(x, -hU * env * n * (v === 2 ? 0.75 : 1));
+  }
+  g.lineTo(wU / 2, 0.025); g.closePath();
+  let gr = g.createLinearGradient(0, -hU, 0, 0.02);
+  gr.addColorStop(0, '#7f8f8c'); gr.addColorStop(0.45, '#4c6066'); gr.addColorStop(1, '#22343e');
+  g.fillStyle = gr; g.fill();
+  g.save(); g.clip();
+  for (let i = 0; i < 260; i++) { // ざらざらした岩肌
+    g.fillStyle = R() < 0.55 ? 'rgba(18,32,42,0.12)' : 'rgba(215,230,225,0.08)';
+    g.beginPath(); g.ellipse((R() - 0.5) * wU, -R() * hU, 0.003 + R() * 0.012, 0.002 + R() * 0.007, R() * 3, 0, TAU); g.fill();
+  }
+  for (let i = 0; i < 5; i++) { // ひびと影
+    g.strokeStyle = 'rgba(15,28,36,0.25)'; g.lineWidth = 0.004;
+    const x0 = (R() - 0.5) * wU * 0.8, y0 = -R() * hU * 0.7;
+    g.beginPath(); g.moveTo(x0, y0); g.quadraticCurveTo(x0 + (R() - 0.5) * 0.06, y0 + 0.03, x0 + (R() - 0.5) * 0.08, y0 + 0.07); g.stroke();
+  }
+  for (let i = 0; i < 9; i++) { // 石灰藻（うすいピンク）
+    const gx = (R() - 0.5) * wU * 0.8, gy = -R() * hU * 0.8, gr2 = g.createRadialGradient(gx, gy, 0, gx, gy, 0.035);
+    gr2.addColorStop(0, 'rgba(205,140,160,0.22)'); gr2.addColorStop(1, 'rgba(205,140,160,0)');
+    g.fillStyle = gr2; g.fillRect(gx - 0.04, gy - 0.04, 0.08, 0.08);
+  }
+  gr = g.createRadialGradient(-0.05, -hU * 0.9, 0, -0.05, -hU * 0.9, 0.3);
+  gr.addColorStop(0, 'rgba(210,240,250,0.3)'); gr.addColorStop(1, 'rgba(210,240,250,0)');
+  g.fillStyle = gr; g.fillRect(-wU, -hU * 1.2, wU * 2, hU * 1.3);
+  g.restore();
+  // 上に生えた海藻
+  for (let i = 0; i < 11; i++) { // 上に生えた小さな海藻（葉っぱの形）
+    const u = 0.2 + R() * 0.6, x = -wU / 2 + u * wU;
+    const top = -hU * Math.pow(Math.sin(Math.PI * u), 0.55 + v * 0.12) * (0.82 + 0.4 * (vnoise(u * 5 + v * 17) - 0.5)) * (v === 2 ? 0.75 : 1);
+    g.fillStyle = R() < 0.6 ? 'rgba(84,130,78,0.92)' : 'rgba(120,128,70,0.9)';
+    const hh = 0.025 + R() * 0.03, lean = (R() - 0.5) * 0.5;
+    for (let k = 0; k < 3; k++) {
+      const a = -Math.PI / 2 + lean + (k - 1) * 0.35;
+      g.save(); g.translate(x, top + 0.008); g.rotate(a);
+      g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(hh * 0.5, -hh * 0.16, hh, 0); g.quadraticCurveTo(hh * 0.5, hh * 0.16, 0, 0); g.fill();
+      g.restore();
+    }
+  }
+  return { c, w: cw / DPR, h: ch / DPR, ox: ox / DPR, oy: oy / DPR };
+}
+function makeStar() {
+  const R0 = 0.034 * Z * DPR, sz = R0 * 2.5, c = mk(sz, sz), g = c.getContext('2d');
+  g.translate(sz / 2, sz / 2);
+  g.beginPath();
+  for (let i = 0; i < 10; i++) {
+    const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? R0 * 0.38 : R0;
+    const am = a - Math.PI / 10, rm = R0 * 0.62;
+    if (i === 0) g.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+    else g.quadraticCurveTo(Math.cos(am) * rm, Math.sin(am) * rm, Math.cos(a) * r, Math.sin(a) * r);
+  }
+  g.quadraticCurveTo(Math.cos(-Math.PI / 2 - Math.PI / 10) * R0 * 0.62, Math.sin(-Math.PI / 2 - Math.PI / 10) * R0 * 0.62, 0, -R0);
+  g.closePath();
+  const gr = g.createRadialGradient(0, 0, 0, 0, 0, R0); gr.addColorStop(0, '#e98a4c'); gr.addColorStop(1, '#b4512c');
+  g.fillStyle = gr; g.fill();
+  g.fillStyle = 'rgba(255,215,170,0.55)';
+  for (let k = 0; k < 5; k++) for (let j = 1; j < 5; j++) {
+    const a = -Math.PI / 2 + k * TAU / 5, r = R0 * j / 5.5;
+    g.beginPath(); g.arc(Math.cos(a) * r, Math.sin(a) * r, R0 * 0.045, 0, TAU); g.fill();
+  }
+  return { c, w: sz / DPR };
+}
+function makeShell() {
+  const R0 = 0.022 * Z * DPR, c = mk(R0 * 2.4, R0 * 1.6), g = c.getContext('2d');
+  g.translate(R0 * 1.2, R0 * 1.3);
+  g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, R0, Math.PI * 1.08, Math.PI * 1.92); g.closePath();
+  const gr = g.createLinearGradient(0, -R0, 0, 0); gr.addColorStop(0, '#f1e3d6'); gr.addColorStop(1, '#c9a996');
+  g.fillStyle = gr; g.fill();
+  g.strokeStyle = 'rgba(150,110,95,0.6)'; g.lineWidth = Math.max(1, R0 * 0.05);
+  for (let i = 0; i < 7; i++) { const a = Math.PI * (1.12 + i * 0.11); g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(a) * R0, Math.sin(a) * R0); g.stroke(); }
+  return { c, w: R0 * 2.4 / DPR, h: R0 * 1.6 / DPR, oy: R0 * 1.3 / DPR };
+}
+function makeSandTile() {
+  const sc = 0.7, twU = 1.6, thU = 0.5, w = Math.round(twU * Z * sc), h = Math.round(thU * Z * sc);
+  const c = mk(w, h), g = c.getContext('2d'), R = seeded(5);
+  for (let k = 0; k < 16; k++) {
+    const y0 = h * Math.pow(k / 16, 1.3) + 4, amp = 1.5 + k * 0.4, m = 2 + (k % 4), ph = R() * TAU;
+    g.beginPath();
+    for (let i = 0; i <= 64; i++) { const x = i / 64 * w; const y = y0 + amp * Math.sin(TAU * m * i / 64 + ph) + amp * 0.5 * Math.sin(TAU * (m + 3) * i / 64); i ? g.lineTo(x, y) : g.moveTo(x, y); }
+    g.strokeStyle = 'rgba(30,55,65,' + (0.12 + k * 0.006) + ')'; g.lineWidth = 1 + k * 0.18; g.stroke();
+    g.translate(0, -1.5 - k * 0.1); g.strokeStyle = 'rgba(255,255,235,0.08)'; g.lineWidth = 1; g.stroke(); g.setTransform(1, 0, 0, 1, 0, 0);
+  }
+  for (let i = 0; i < 900; i++) {
+    const x = R() * w, y = R() * h; g.fillStyle = R() < 0.5 ? 'rgba(40,60,60,0.25)' : 'rgba(255,250,235,0.22)';
+    const s = 0.6 + R() * 1.6 * (0.4 + y / h); g.fillRect(x, y, s, s);
+  }
+  return { c, w: twU * Z, h: thU * Z };
+}
+function makeReefTile(layer) {
+  const twU = layer ? 2.4 : 3.2, thU = layer ? 0.75 : 1.05, sc = 0.5;
+  const c = mk(twU * Z * sc, thU * Z * sc), g = c.getContext('2d'); g.scale(Z * sc, Z * sc);
+  const R = seeded(layer ? 77 : 33), A = [];
+  for (let k = 1; k <= 7; k++) A.push([(R() * 0.07 + 0.02) / Math.sqrt(k), k, R() * TAU]);
+  const ridge = x => thU - (layer ? 0.17 : 0.3) - A.reduce((s, [a, k, p]) => s + a * Math.sin(TAU * k * x / twU + p), 0);
+  g.fillStyle = layer ? '#0f4467' : '#1a5d82'; g.strokeStyle = g.fillStyle;
+  g.beginPath(); g.moveTo(0, thU);
+  for (let i = 0; i <= 160; i++) { const x = i / 160 * twU; g.lineTo(x, ridge(x)); }
+  g.lineTo(twU, thU); g.closePath(); g.fill();
+  if (layer) { // 中景の岩
+    for (let i = 0; i < 8; i++) { const x = R() * twU, r = 0.05 + R() * 0.09; for (const o of [-twU, 0, twU]) { g.beginPath(); g.ellipse(x + o, ridge(x) + r * 0.3, r * 1.4, r, 0, Math.PI, TAU); g.fill(); } }
+  }
+  g.lineCap = 'round';
+  const n = layer ? 34 : 46;
+  for (let i = 0; i < n; i++) {
+    const x = R() * twU, y0 = ridge(x) + 0.03, h = (layer ? 0.12 : 0.18) + R() * (layer ? 0.26 : 0.38);
+    const lw = 0.006 + R() * 0.012, bx = (R() - 0.5) * 0.08, tx = (R() - 0.5) * 0.12;
+    for (const o of [-twU, 0, twU]) {
+      g.lineWidth = lw; g.beginPath(); g.moveTo(x + o, y0); g.quadraticCurveTo(x + o + bx, y0 - h * 0.55, x + o + tx, y0 - h); g.stroke();
+    }
+  }
+  return { c, w: twU * Z, h: thU * Z };
+}
+function makeRay() {
+  const w = 48, h = 256, c = mk(w, h), g = c.getContext('2d'), img = g.createImageData(w, h), d = img.data;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const u = (x - w / 2 + 0.5) / (w * 0.24), v = y / h;
+    const a = Math.exp(-u * u) * Math.pow(1 - v, 1.5) * Math.min(1, y / 14);
+    const i = (y * w + x) * 4; d[i] = 205; d[i + 1] = 242; d[i + 2] = 255; d[i + 3] = a * 255;
+  }
+  g.putImageData(img, 0, 0); return c;
+}
+function makeCaustics() {
+  const N = 128, F = 12, cells = 5, pts = [], frames = [];
+  for (let i = 0; i < cells * cells; i++) pts.push({ bx: ((i % cells) + 0.5) / cells + rnd(-0.07, 0.07), by: (Math.floor(i / cells) + 0.5) / cells + rnd(-0.07, 0.07), r: rnd(0.02, 0.04), p: rnd(0, TAU), q: rnd(0, TAU) });
+  for (let f = 0; f < F; f++) {
+    const T = f / F * TAU;
+    const P2 = pts.map(p => ({ x: p.bx + Math.cos(T + p.p) * p.r, y: p.by + Math.sin(T + p.q) * p.r }));
+    const c = mk(N, N), g = c.getContext('2d'), img = g.createImageData(N, N), d = img.data;
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      const u = x / N + 0.012 * Math.sin(TAU * (y / N) * 2 + T), v = y / N + 0.012 * Math.sin(TAU * (x / N) * 3 - T); let f1 = 9, f2 = 9;
+      for (let k = 0; k < P2.length; k++) {
+        let dx = u - P2[k].x, dy = v - P2[k].y; dx -= Math.round(dx); dy -= Math.round(dy);
+        const dd = dx * dx + dy * dy;
+        if (dd < f1) { f2 = f1; f1 = dd; } else if (dd < f2) f2 = dd;
+      }
+      const e = (Math.sqrt(f2) - Math.sqrt(f1)) * cells;
+      let val = 1 - sm(e / 0.11); val = val * val * 0.85 + 0.15 * (1 - sm(e / 0.35));
+      const i = (y * N + x) * 4; d[i] = 215; d[i + 1] = 248; d[i + 2] = 255; d[i + 3] = val * 255;
+    }
+    g.putImageData(img, 0, 0); frames.push(c);
+  }
+  return frames;
+}
+function makeSun() {
+  const s = 256, c = mk(s, s), g = c.getContext('2d');
+  const gr = g.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2);
+  gr.addColorStop(0, 'rgba(255,255,252,1)'); gr.addColorStop(0.09, 'rgba(255,254,240,1)'); gr.addColorStop(0.13, 'rgba(255,248,215,0.65)');
+  gr.addColorStop(0.35, 'rgba(255,242,205,0.2)'); gr.addColorStop(1, 'rgba(255,240,200,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, s, s); return c;
+}
+function makeSoft() {
+  const s = 64, c = mk(s, s), g = c.getContext('2d');
+  const gr = g.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2);
+  gr.addColorStop(0, 'rgba(255,255,255,0.95)'); gr.addColorStop(0.5, 'rgba(255,255,255,0.45)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, s, s); return c;
+}
+function makeGlint() {
+  const s = 64, c = mk(s, s), g = c.getContext('2d'); g.translate(s / 2, s / 2);
+  let gr = g.createRadialGradient(0, 0, 0, 0, 0, s * 0.18); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = gr; g.fillRect(-s / 2, -s / 2, s, s);
+  for (const a of [0, Math.PI / 2]) {
+    g.save(); g.rotate(a);
+    gr = g.createLinearGradient(-s / 2, 0, s / 2, 0); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.5, 'rgba(255,255,255,0.9)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = gr; g.fillRect(-s / 2, -1.2, s, 2.4); g.restore();
+  }
+  return c;
+}
+function makeCloud(i) {
+  const R = seeded(i * 13 + 5), wU = 0.55, hU = 0.22, sc = 0.7;
+  const c = mk(wU * Z * sc, hU * Z * sc), g = c.getContext('2d'); g.scale(Z * sc, Z * sc);
+  for (let k = 0; k < 18; k++) {
+    const x = 0.08 + R() * 0.39, k2 = 1 - Math.abs(x - 0.275) / 0.3;
+    const r = 0.025 + R() * 0.05 * k2 + 0.02 * k2, y = 0.19 - r * 0.7 - R() * 0.03 * k2;
+    const gr = g.createRadialGradient(x - r * 0.2, y - r * 0.35, 0, x, y, r);
+    gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.7, 'rgba(248,251,255,0.9)'); gr.addColorStop(1, 'rgba(235,242,250,0)');
+    g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill();
+  }
+  g.globalCompositeOperation = 'source-atop';
+  const gr = g.createLinearGradient(0, 0.08, 0, 0.2); gr.addColorStop(0, 'rgba(160,185,215,0)'); gr.addColorStop(1, 'rgba(150,175,210,0.28)');
+  g.fillStyle = gr; g.fillRect(0, 0, wU, hU);
+  return { c, w: wU * Z, h: hU * Z };
+}
+function makeCoast() {
+  const twU = 2.6, thU = 0.16, sc = 0.8, c = mk(twU * Z * sc, thU * Z * sc), g = c.getContext('2d'); g.scale(Z * sc, Z * sc);
+  const R = seeded(11), A = [];
+  for (let k = 1; k <= 6; k++) A.push([0.012 / Math.sqrt(k) + R() * 0.008, k, R() * TAU]);
+  const hill = x => thU - 0.035 - A.reduce((s, [a, k, p]) => s + a * Math.sin(TAU * k * x / twU + p), 0);
+  g.fillStyle = '#a3c4d3';
+  g.beginPath(); g.moveTo(0, thU); for (let i = 0; i <= 100; i++) { const x = i / 100 * twU; g.lineTo(x, hill(x)); } g.lineTo(twU, thU); g.fill();
+  // 手前の岬
+  const head = x => { const u = (x - 1.45) / 0.75; return u < 0 || u > 1 ? thU : thU - 0.085 * Math.pow(Math.sin(Math.PI * u), 0.6) * (1 - 0.35 * u) - 0.01; };
+  g.fillStyle = '#7ea79f';
+  g.beginPath(); g.moveTo(1.4, thU); for (let i = 0; i <= 80; i++) { const x = 1.42 + i / 80 * 0.8; g.lineTo(x, Math.min(thU, head(x))); } g.lineTo(2.25, thU); g.fill();
+  g.fillStyle = 'rgba(80,120,105,0.5)';
+  for (let i = 0; i < 70; i++) { const x = 1.5 + R() * 0.6, y = head(x) + 0.006 + R() * 0.03; if (y < thU - 0.012) { g.beginPath(); g.arc(x, y, 0.004 + R() * 0.006, 0, TAU); g.fill(); } }
+  g.fillStyle = '#efe6cd'; g.fillRect(1.36, thU - 0.012, 0.95, 0.006);
+  // 灯台
+  const lx = 1.62, ly = head(1.62) + 0.004;
+  g.fillStyle = '#f7f7f3'; g.beginPath(); g.moveTo(lx - 0.008, ly); g.lineTo(lx - 0.0055, ly - 0.05); g.lineTo(lx + 0.0055, ly - 0.05); g.lineTo(lx + 0.008, ly); g.fill();
+  g.fillStyle = 'rgba(150,165,175,0.5)'; g.fillRect(lx + 0.002, ly - 0.05, 0.004, 0.05);
+  g.fillStyle = '#e9e9e4'; g.fillRect(lx - 0.009, ly - 0.052, 0.018, 0.003);
+  g.fillStyle = '#3c4349'; g.fillRect(lx - 0.0045, ly - 0.061, 0.009, 0.009);
+  g.fillStyle = '#c6463a'; g.beginPath(); g.arc(lx, ly - 0.061, 0.0055, Math.PI, TAU); g.fill();
+  return { c, w: twU * Z, h: thU * Z };
+}
+function makeHand() {
+  const s = 0.16 * Z * DPR, cw = s * 0.75, ch = s * 1.3, c = mk(cw, ch), g = c.getContext('2d');
+  const tipx = cw * 0.5, tipy = s * 0.05;
+  g.setTransform(s, 0, 0, s, tipx, tipy); // 指先が (0,0)
+  const shapes = () => {
+    g.beginPath(); rrect(g, -0.085, 0, 0.17, 0.56, 0.085);
+    rrect(g, -0.2, 0.42, 0.44, 0.48, 0.15);
+    rrect(g, -0.15, 0.8, 0.34, 0.4, 0.08);
+    g.ellipse(-0.2, 0.66, 0.075, 0.16, 0.45, 0, TAU);
+  };
+  g.lineJoin = 'round';
+  shapes(); g.strokeStyle = 'rgba(255,255,255,0.95)'; g.lineWidth = 0.075; g.stroke();
+  shapes(); g.fillStyle = '#ffdcc6'; g.fill();
+  g.fillStyle = 'rgba(205,140,115,0.35)';
+  g.beginPath(); g.ellipse(0.02, 0.86, 0.2, 0.1, 0, 0, TAU); g.fill();
+  g.strokeStyle = 'rgba(190,120,95,0.55)'; g.lineWidth = 0.018; g.lineCap = 'round';
+  for (const y of [0.56, 0.66, 0.76]) { g.beginPath(); g.moveTo(0.1, y); g.lineTo(0.22, y + 0.01); g.stroke(); }
+  g.fillStyle = 'rgba(255,240,236,0.95)'; g.beginPath(); g.ellipse(0, 0.07, 0.05, 0.038, 0, 0, TAU); g.fill();
+  return { c, w: cw / DPR, h: ch / DPR, tx: tipx / DPR, ty: tipy / DPR };
+}
+function makeVignette() {
+  const s = 256, c = mk(s, s), g = c.getContext('2d');
+  const gr = g.createRadialGradient(s / 2, s / 2, s * 0.25, s / 2, s / 2, s * 0.72);
+  gr.addColorStop(0, 'rgba(0,12,30,0)'); gr.addColorStop(1, 'rgba(0,12,30,0.6)');
+  g.fillStyle = gr; g.fillRect(0, 0, s, s); return c;
+}
+function makeGradients() {
+  const gw = ctx.createLinearGradient(0, 0, 0, 4.4 * Z);
+  [[0, '#68c9db'], [0.06, '#47b4d0'], [0.3, '#2b95be'], [0.9, '#1d79a8'], [1.7, '#166294'], [2.5, '#125784'], [3.2, '#0e4870'], [4.4, '#082b48']]
+    .forEach(([y, col]) => gw.addColorStop(y / 4.4, col));
+  SP.gWater = gw;
+  const gs = ctx.createLinearGradient(0, -0.75 * Z, 0, 0.01 * Z);
+  gs.addColorStop(0, '#2f86d6'); gs.addColorStop(0.5, '#5ea9e6'); gs.addColorStop(0.85, '#a9d6f2'); gs.addColorStop(1, '#dff0f5');
+  SP.gSky = gs;
+  const gsd = ctx.createLinearGradient(0, (SB - 0.08) * Z, 0, (SB + 0.5) * Z);
+  gsd.addColorStop(0, '#b7b79c'); gsd.addColorStop(0.3, '#97a08c'); gsd.addColorStop(1, '#55706e');
+  SP.gSand = gsd;
+  const gj = ctx.createRadialGradient(0, -0.55, 0.05, 0, -0.3, 1.05);
+  gj.addColorStop(0, 'rgba(235,245,255,0.32)'); gj.addColorStop(0.75, 'rgba(200,228,248,0.14)'); gj.addColorStop(1, 'rgba(225,242,255,0.45)');
+  SP.gJelly = gj;
+  const gu = ctx.createLinearGradient(0, -0.02 * Z, 0, 0.14 * Z);
+  gu.addColorStop(0, 'rgba(215,250,255,0.45)'); gu.addColorStop(0.25, 'rgba(200,245,255,0.2)'); gu.addColorStop(1, 'rgba(200,245,255,0)');
+  SP.gUnder = gu;
+}
+function buildSprites() {
+  SP.bub = makeBubble(Math.ceil(96 * DPR));
+  SP.bubBig = makeBubble(Math.min(1024, Math.ceil(0.4 * Z * 2 * DPR)));
+  SP.peng = [makePenguin(false), makePenguin(true)];
+  SP.fish = makeFish();
+  SP.rocks = [0, 1, 2].map(makeRock);
+  SP.star = makeStar(); SP.shell = makeShell();
+  SP.sand = makeSandTile();
+  SP.far = makeReefTile(0); SP.mid = makeReefTile(1);
+  SP.clouds = [0, 1, 2].map(makeCloud); SP.coast = makeCoast();
+  SP.hand = makeHand();
+  if (!SP.ray) { SP.ray = makeRay(); SP.sun = makeSun(); SP.soft = makeSoft(); SP.glint = makeGlint(); SP.vig = makeVignette(); }
+  if (!SP.cauC) SP.cauC = makeCaustics();
+  SP.cau = SP.cauC.map(c => ctx.createPattern(c, 'repeat'));
+  makeGradients();
+}
+
+// ---------------------------------------------------------------- resize
+function resize() {
+  W = Math.max(1, window.innerWidth); H = Math.max(1, window.innerHeight);
+  const base = Math.min(window.devicePixelRatio || 1, 2);
+  DPR = Math.max(1, base * quality);
+  cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
+  cv.style.width = W + 'px'; cv.style.height = H + 'px';
+  Z = Math.min(W, H); VW = W / Z; VH = H / Z;
+  camY0 = SB - VH * 0.84; camY1 = -VH * 0.42;
+  buildSprites();
+  if (!G.active) camY = ST.phase === 'surface' ? camY1 : camY0;
+}
+
+// ---------------------------------------------------------------- world helpers
+function waveY(x, t) {
+  let y = 0.011 * Math.sin(x * 5.3 - t * 1.5) + 0.006 * Math.sin(x * 11.7 + t * 2.2 + 1.3) + 0.0035 * Math.sin(x * 23.1 - t * 3.4);
+  for (let i = 0; i < dist.length; i++) {
+    const d = dist[i], age = t - d.t0, dx = Math.abs(x - d.x0);
+    if (dx < 1.2) y -= d.a * Math.exp(-age * 1.4 - dx * 2.2) * Math.cos(dx * 16 - age * 10);
+  }
+  if (G.dome > 0 && G.b) { const u = (x - G.b.x) / (G.b.r * 1.1); y -= G.dome * Math.exp(-u * u * 2); }
+  return y;
+}
+function sandY(x) { return SB + 0.05 * (vnoise(x * 1.2) - 0.5) + 0.022 * (vnoise(x * 3.9 + 7.3) - 0.5); }
+function schoolBand() {
+  if (ST.phase === 'surface') return [0.13, Math.min(camY1 + VH - 0.1, 0.55)];
+  return [camY0 + 0.12, SB - 0.25];
+}
+function puffXY() { return [1 + P.puff * 0.07, 1 + P.puff * 0.32]; }
+function localW(lx, ly) {
+  const [px, py] = puffXY(), a = P.ang + P.spin, x = lx * LU * px, y = ly * LU * py, c = Math.cos(a), s = Math.sin(a);
+  return [P.x + x * c - y * s, P.y + x * s + y * c];
+}
+const VENT = [-0.44, 0.07];
+const CHT = 1.2;
+function chargeC() { return clamp(P.holdT / CHT, 0, 1); }
+function giantSoon() { return ST.phase === 'deep' && !G.active && (ST.fartCount >= 2 || ST.elapsed >= 35); }
+function giantOnRelease() {
+  if (ST.phase !== 'deep' || G.active) return false;
+  const c = chargeC();
+  return (ST.fartCount >= 2 && c >= 0.6) || ST.fartCount >= 5 || ST.elapsed >= 35;
+}
+function extraPuff() { return giantSoon() ? sm((P.holdT - CHT * 0.55) / 0.9) : 0; }
+function chargeR() { return 0.016 + 0.068 * Math.pow(chargeC(), 0.85) + 0.075 * extraPuff(); }
+function chargeBubblePos(r) {
+  const [vx, vy] = localW(VENT[0], VENT[1]), a = P.ang + P.spin, c = Math.cos(a), s = Math.sin(a);
+  const ox = -r * 0.8, oy = r * 0.35;
+  return [vx + ox * c - oy * s, vy + ox * s + oy * c];
+}
+function addBubble(x, y, r, vx, vy) {
+  if (bubbles.length > 120 && r < 0.012) return null;
+  const b = { x, y, r, r0: r, y0: Math.max(0, y), vx, vy, age: 0, ph: rnd(0, TAU), cap: [], split: false };
+  bubbles.push(b); return b;
+}
+
+// ---------------------------------------------------------------- init
+function makeSchool(i, n) {
+  const s = { i, cx: 0, cy: 0, vx: 0.08, vy: 0, dir: 1, fish: [] };
+  const [top, bot] = schoolBand();
+  s.cx = camX + VW * (i === 0 ? 0.62 : 0.85); s.cy = top + (bot - top) * (i === 0 ? 0.2 : 0.7);
+  for (let k = 0; k < n; k++) {
+    const a = Math.random() * TAU, rr = Math.sqrt(Math.random());
+    const f = { ox: Math.cos(a) * rr * 0.3, oy: Math.sin(a) * rr * 0.085, x: 0, y: 0, vx: 0.08, vy: 0, ang: 0,
+      ph: Math.random() * 6, s: rnd(0.82, 1.1), lift: 0, flash: 0, cap: null, capB: 0, cox: 0, coy: 0,
+      spin: Math.random() < 0.5 ? -1 : 1, orbA: 0, orbR: 0, air: false, gPull: false };
+    f.x = s.cx + f.ox; f.y = s.cy + f.oy; s.fish.push(f);
+  }
+  return s;
+}
+function respawnSchool(s, tx, ty) {
+  s.cx = camX + VW + 0.45; s.cy = ty; s.vx = -0.15; s.vy = 0; s.dir = -1;
+  for (const f of s.fish) {
+    if (f.cap) continue;
+    f.x = s.cx + f.ox * s.dir; f.y = s.cy + f.oy; f.vx = -0.15; f.vy = 0; f.ang = Math.PI; f.air = false; f.lift = 0; f.gPull = false;
+  }
+}
+function init() {
+  resize();
+  P.x = 0; P.y = camY0 + VH * 0.46;
+  camX = P.x - VW * 0.34; camY = camY0;
+  schools = [makeSchool(0, 34), makeSchool(1, 30)];
+  jelly = { x: camX + VW * 0.8, y: camY0 + 0.32, s: 0.07, ph: Math.random() };
+  for (let i = 0; i < 46; i++) snow.push({ x: Math.random() * (VW + 0.2), y: Math.random() * (VH + 0.2), z: rnd(0.5, 1.45), s: rnd(1, 2.6), a: rnd(0.2, 0.55), dr: rnd(-0.012, 0.012) });
+  for (let i = 0; i < 7; i++) RAYS.push({ x: (i + rnd(0, 0.7)) * (VW + 0.8) / 7, w: rnd(0.12, 0.34), a: rnd(0.06, 0.13), f: rnd(0.15, 0.45), p: rnd(0, TAU) });
+  for (let i = 0; i < 4; i++) CLOUDS.push({ x: i * 0.8 + rnd(0, 0.4), y: rnd(-0.34, -0.2), k: i % 3, s: rnd(0.7, 1.15) });
+}
+
+// ---------------------------------------------------------------- penguin
+function startCharge() { P.holding = true; P.self = false; P.holdT = 0; AU.chargeStart(); }
+function release() {
+  if (!P.holding) return;
+  P.holding = false; P.self = false; AU.chargeStop();
+  if (giantOnRelease()) { startGiant(); return; }
+  const c = chargeC(), r = chargeR(), [bx, by] = chargeBubblePos(r);
+  const b = addBubble(bx, by, r, -0.25 - 0.35 * c, 0.02);
+  const n = 2 + Math.floor(c * 5);
+  for (let i = 0; i < n; i++) addBubble(bx + rnd(-1, 1) * r, by + rnd(-1, 1) * r, r * rnd(0.12, 0.35), rnd(-0.6, -0.1), rnd(-0.1, 0.1));
+  P.trail = 0.2 + 0.35 * c;
+  let ang = P.aim * 0.5;
+  const surf = ST.phase === 'surface';
+  if (surf) ang = c >= 0.4 ? Math.min(ang, -0.62) : clamp(ang, -0.35, 0.45);
+  const v0 = 0.5 + 1.35 * c + (surf && c >= 0.4 ? 0.55 : 0);
+  P.vx = Math.min(2.4, P.vx + Math.cos(ang) * v0); P.vy += Math.sin(ang) * v0;
+  P.happyT = 0.8 + c * 0.6; P.idleT = 0;
+  ST.fartCount++;
+  AU.fart(c);
+  if (b) b.big = c;
+}
+function animPenguin(dt) {
+  const t = ST.t, sp = Math.hypot(P.vx, P.vy);
+  if (P.holding) P.flapA = lerp(P.flapA, -0.35 + Math.sin(t * 30) * 0.05, ease(10, dt));
+  else {
+    P.flapPh += dt * (3 + Math.min(sp, 2) * 4 + (P.inBubble ? 6 : 0));
+    const amp = sp > 0.9 && !P.inBubble ? 0.12 : 0.42;
+    P.flapA = lerp(P.flapA, 0.15 + Math.sin(P.flapPh) * amp, ease(12, dt));
+  }
+  P.kick = Math.sin(P.flapPh * 1.3) * (P.holding ? 0.05 : 0.22);
+  P.happyT -= dt; P.blinkT -= dt; if (P.blinkT < -0.13) P.blinkT = rnd(2.5, 5);
+  P.eye = P.holding ? 'squint' : (P.happyT > 0 || P.inBubble) ? 'happy' : P.blinkT < 0 ? 'blink' : 'open';
+}
+function updPenguin(dt) {
+  const t = ST.t, surf = ST.phase === 'surface';
+  if (P.holding) {
+    P.holdT += dt; const c = chargeC();
+    P.puff = lerp(P.puff, c + 0.65 * extraPuff(), ease(8, dt));
+    if (Math.random() < dt * (1.5 + 5 * c)) { const [vx, vy] = localW(VENT[0], VENT[1]); addBubble(vx + rnd(-0.01, 0.01), vy, rnd(0.004, 0.008), rnd(-0.1, 0), 0); AU.tick(); }
+    if (P.self ? P.holdT > CHT * 0.6 + 1.6 : P.holdT > CHT + 1.3) {
+      const still = !P.self && pointerId !== null;
+      release(); if (still) P.rehold = 0.45;
+    }
+  } else P.puff = lerp(P.puff, 0, ease(6, dt));
+  if (P.rehold > 0) { P.rehold -= dt; if (P.rehold <= 0 && pointerId !== null && !G.active && !P.holding) startCharge(); }
+  if (P.trail > 0) {
+    P.trail -= dt;
+    if (Math.random() < dt * 45) { const [vx, vy] = localW(VENT[0], VENT[1]); addBubble(vx + rnd(-0.01, 0.01), vy + rnd(-0.01, 0.01), rnd(0.004, 0.012), rnd(-0.3, 0), 0); }
+  }
+  // ときどき勝手に「ぷ」
+  if (!P.holding) {
+    P.idleT += dt;
+    if (P.idleT > 9 + hash(Math.floor(t)) * 4) {
+      P.idleT = 0; const [vx, vy] = localW(VENT[0], VENT[1]);
+      for (let i = 0; i < 4; i++) addBubble(vx + rnd(-0.01, 0.01), vy + rnd(-0.01, 0.01), rnd(0.005, 0.012), rnd(-0.15, 0), 0);
+      P.happyT = 0.6; AU.tiny();
+    }
+  }
+  const wy = surf ? waveY(P.x, t) : -9;
+  if (!P.air && surf && P.y < wy - 0.02 && P.vy < 0) { P.air = true; splashAt(P.x, wy, 0.35); }
+  if (P.air && P.vy > 0 && P.y > wy) {
+    P.air = false; splashAt(P.x, wy, clamp(Math.abs(P.vy) / 2, 0.3, 1));
+    P.vy *= 0.35; P.vx *= 0.75;
+    if (P.spinV) { P.spinV = 0; P.spin = ((P.spin % TAU) + TAU) % TAU; if (P.spin > Math.PI) P.spin -= TAU; }
+  }
+  if (P.air) {
+    P.vy += 4.8 * dt; P.x += P.vx * dt; P.y += P.vy * dt;
+    P.ang = angLerp(P.ang, Math.atan2(P.vy, Math.max(0.3, P.vx)) * 0.85, ease(5, dt));
+    if (P.spinV) P.spin += P.spinV * dt;
+  } else {
+    const cruise = P.holding ? 0.03 : 0.075;
+    P.vx += (cruise - P.vx) * ease(1.25, dt);
+    const home = surf ? 0.17 : camY0 + VH * 0.46;
+    const top = surf ? 0.07 : camY0 + 0.15, bot = surf ? Math.min(camY1 + VH - 0.14, 0.62) : SB - 0.27;
+    const target = home + Math.sin(t * 0.8) * 0.025;
+    P.vy += (target - P.y) * 1.1 * dt;
+    if (P.y < top && !surf) P.vy += (top - P.y) * 10 * dt;
+    if (P.y > bot) P.vy += (bot - P.y) * 10 * dt;
+    P.vy *= Math.exp(-1.5 * dt);
+    P.x += P.vx * dt; P.y += P.vy * dt;
+    P.ang = angLerp(P.ang, clamp(Math.atan2(P.vy, Math.max(0.25, P.vx)), -0.7, 0.7), ease(5, dt));
+  }
+  if (!P.spinV) P.spin = angLerp(P.spin, 0, ease(6, dt));
+}
+
+// ---------------------------------------------------------------- the giant bubble (一度だけの大変化)
+function startGiant() {
+  G.active = true; G.t = 0; G.rt = 0; G.bt = 0; G.stage = 'inflate'; G.dome = 0; G.push = 0;
+  ST.fartCount++;
+  const [vx, vy] = localW(VENT[0], VENT[1]);
+  G.sx = vx; G.sy = vy;
+  G.b = { x: vx, y: vy, r: Math.max(0.05, chargeR()), vx: 0, vy: 0, age: 0, ph: 0, cap: [], giant: true };
+  let best = schools[0], bd = 1e9;
+  for (const s of schools) { const d = Math.hypot(s.cx - P.x, s.cy - P.y); if (d < bd) { bd = d; best = s; } }
+  G.school = best;
+  for (const f of best.fish) if (!f.cap) f.gPull = true;
+  P.trail = 0; P.happyT = 3;
+  AU.giant();
+}
+function updGiant(dt) {
+  const b = G.b; G.t += dt; b.age += dt;
+  G.push = Math.max(0, G.push - dt * 0.5);
+  if (G.stage === 'inflate') {
+    const D = 1.3, k = clamp(G.t / D, 0, 1), km = k - 1;
+    const eob = 1 + 2.4 * km * km * km + 1.4 * km * km;
+    b.r = lerp(b.r, 0.05 + (RG - 0.05) * eob, ease(14, dt));
+    P.vx *= Math.exp(-3 * dt); P.vy *= Math.exp(-3 * dt);
+    P.x += P.vx * dt; P.y += P.vy * dt;
+    P.ang = angLerp(P.ang, -0.12, ease(3, dt));
+    P.puff = lerp(P.puff, 0, ease(4, dt));
+    const kk = sm(k * 1.6);
+    b.x = lerp(G.sx, P.x - 0.01, kk); b.y = lerp(G.sy, P.y - 0.015, kk);
+    if (k > 0.3) P.inBubble = true;
+    G.push = Math.min(1, G.push + dt * 2);
+    if (Math.random() < dt * 30) addBubble(b.x + rnd(-1, 1) * b.r * 0.8, b.y + b.r * rnd(0.3, 0.9), rnd(0.005, 0.02), rnd(-0.2, 0.2), 0);
+    if (G.t >= D) { G.stage = 'rise'; G.rt = 0; AU.rise(); }
+  } else if (G.stage === 'rise') {
+    G.rt += dt;
+    b.vy = -Math.min(1.9, 0.12 + 1.3 * G.rt); b.y += b.vy * dt; b.x += 0.07 * dt;
+    if (Math.random() < dt * 40) addBubble(b.x + rnd(-1, 1) * b.r * 0.75, b.y + b.r * rnd(0.4, 0.95), rnd(0.005, 0.022), rnd(-0.15, 0.15), b.vy * 0.3);
+    if (b.y - b.r * 0.92 <= waveY(b.x, ST.t)) { G.stage = 'bulge'; G.bt = 0; }
+  } else if (G.stage === 'bulge') {
+    G.bt += dt;
+    b.vy *= Math.exp(-5 * dt); b.y += b.vy * dt * 0.6;
+    G.dome = sm(G.bt / 0.24) * b.r * 0.5;
+    if (G.bt >= 0.24) { burst(); return; }
+  }
+  if (G.stage !== 'inflate') {
+    P.x = b.x + Math.sin(G.t * 2.1) * 0.015; P.y = b.y + 0.015 + Math.cos(G.t * 2.6) * 0.012;
+    P.vx = 0.1; P.vy = b.vy;
+    P.ang = angLerp(P.ang, -0.3 + Math.sin(G.t * 3.2) * 0.18, ease(4, dt));
+  }
+}
+function burst() {
+  const b = G.b, sx = b.x, sy = waveY(b.x, ST.t);
+  G.dome = 0;
+  for (let i = 0; i < 110; i++) {
+    const a = -Math.PI / 2 + rnd(-0.95, 0.95), sp = rnd(0.7, 2.7) * (1 - Math.abs(a + Math.PI / 2) * 0.35);
+    drops.push({ x: sx + rnd(-1, 1) * b.r * 0.85, y: sy - rnd(0, 0.04), vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r: rnd(0.002, 0.008) * (Math.random() < 0.15 ? 1.6 : 1), life: 3 });
+  }
+  for (let i = 0; i < 5; i++) mists.push({ x: sx + rnd(-1, 1) * b.r * 0.6, y: sy - rnd(0.04, 0.14), r: rnd(0.14, 0.22), vy: -rnd(0.05, 0.15), life: 1.2, max: 1.2 });
+  for (let i = 0; i < 6; i++) foams.push({ x: sx + rnd(-1, 1) * b.r * 1.4, w: rnd(0.05, 0.14), life: rnd(2, 3.5), max: 3.5 });
+  dist.push({ x0: sx, t0: ST.t, a: 0.05 });
+  for (const f of b.cap) {
+    f.cap = null; f.gPull = false; f.vx = rnd(-0.9, 0.9) + 0.1; f.vy = -rnd(1.0, 2.1); f.lift = 2; f.flash = 1; f.air = true;
+    f.x = b.x + (f.x - b.x) * 0.6; f.y = Math.min(f.y, sy - 0.02);
+  }
+  b.cap.length = 0;
+  for (const f of G.school.fish) f.gPull = false;
+  G.school.cx = sx + 0.15; G.school.cy = 0.27; G.school.vx = 0.1; G.school.vy = 0;
+  P.inBubble = false; P.air = true; P.y = sy - 0.04; P.vx = 0.3; P.vy = -1.32; P.spin = 0; P.spinV = TAU / 0.6;
+  P.happyT = 2.5;
+  G.active = false; G.b = null; G.stage = '';
+  ST.phase = 'surface'; ST.giantDone = true; ST.flash = 0.5; ST.gullT = 2.5;
+  AU.bigSplash(); AU.call(0.35); AU.toSurface();
+  setTimeout(() => AU.sparkle(), 450);
+}
+
+// ---------------------------------------------------------------- bubbles / fish / fx
+function popBubble(b, atSurface) {
+  if (atSurface) {
+    const wy = waveY(b.x, ST.t), n = Math.min(26, 3 + Math.floor(b.r * 260));
+    for (let i = 0; i < n; i++) { const a = -Math.PI / 2 + rnd(-0.8, 0.8), sp = rnd(0.3, 1.1) * (0.6 + b.r * 6); drops.push({ x: b.x + rnd(-1, 1) * b.r * 0.6, y: wy, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r: rnd(0.003, 0.008), life: 2 }); }
+    if (b.r > 0.012) { dist.push({ x0: b.x, t0: ST.t, a: Math.min(0.03, b.r * 0.35) }); foams.push({ x: b.x, w: b.r * 2.5, life: 1.8, max: 1.8 }); AU.pop(b.r); }
+  }
+  for (const f of b.cap) {
+    f.cap = null; f.lift = 1.4; f.flash = 1;
+    if (atSurface) { f.vx = b.vx * 0.5 + rnd(-0.5, 0.5); f.vy = -rnd(0.8, 1.5); f.y = Math.min(f.y, waveY(f.x, ST.t) - 0.01); f.air = true; }
+    else { f.vx = b.vx * 0.5 + rnd(-0.3, 0.3); f.vy = b.vy * 0.7; }
+  }
+  b.cap.length = 0;
+}
+function updBubbles(dt) {
+  const t = ST.t;
+  for (let i = bubbles.length - 1; i >= 0; i--) {
+    const b = bubbles[i]; b.age += dt;
+    const vt = 0.06 + 1.1 * Math.pow(b.r, 0.6);
+    b.vy += (-vt - b.vy) * ease(3, dt); b.vx *= Math.exp(-2.5 * dt);
+    const zig = b.r < 0.03 ? Math.sin(b.age * 8 + b.ph) * 0.05 * (b.r / 0.03) : 0;
+    b.x += (b.vx + zig) * dt; b.y += b.vy * dt;
+    b.r = b.r0 * Math.cbrt((1 + b.y0 / 3.2) / (1 + Math.max(0, b.y) / 3.2));
+    if (!b.split && b.r > 0.075 && b.age > 0.6 && Math.random() < dt * 0.5) {
+      b.split = true; const r2 = b.r / 1.26; b.r0 *= 1 / 1.26; b.r = r2; b.x -= r2 * 0.5;
+      const nb = addBubble(b.x + r2 * 1.05, b.y + r2 * 0.2, r2, 0.12, b.vy); if (nb) { nb.split = true; nb.r0 = b.r0; nb.y0 = b.y0; }
+    }
+    if (b.y - b.r * 0.6 < waveY(b.x, t)) { popBubble(b, true); bubbles.splice(i, 1); continue; }
+    if ((b.y + b.r < camY - 0.15 && !G.active) || b.x < camX - 0.6) { popBubble(b, false); bubbles.splice(i, 1); }
+  }
+}
+function capture(f, b, r0, r1) {
+  if (f.cap) return;
+  f.cap = b; b.cap.push(f); f.capB = 0; f.cox = f.x - b.x; f.coy = f.y - b.y;
+  f.orbA = Math.atan2(f.coy, f.cox); f.orbR = rnd(r0, r1); f.gPull = false; f.flash = 1;
+}
+function fishSplash(x, wy) {
+  for (let i = 0; i < 4; i++) drops.push({ x: x + rnd(-0.01, 0.01), y: wy, vx: rnd(-0.3, 0.3), vy: -rnd(0.3, 0.7), r: rnd(0.003, 0.006), life: 1 });
+  AU.plip();
+}
+function updFish(f, s, dt) {
+  const t = ST.t;
+  if (f.cap) {
+    const b = f.cap; f.capB = Math.min(1, f.capB + dt * 2.2);
+    f.orbA += dt * (1.2 + (1 - f.orbR) * 1.2) * f.spin;
+    const ox = Math.cos(f.orbA) * b.r * f.orbR, oy = Math.sin(f.orbA) * b.r * f.orbR * 0.9, k = sm(f.capB);
+    const nx = b.x + lerp(f.cox, ox, k), ny = b.y + lerp(f.coy, oy, k);
+    f.vx = (nx - f.x) / Math.max(dt, 1e-3); f.vy = (ny - f.y) / Math.max(dt, 1e-3); f.x = nx; f.y = ny;
+    f.ang = angLerp(f.ang, f.orbA + f.spin * Math.PI / 2, ease(10, dt));
+    f.ph += dt * 14; f.flash = Math.max(f.flash, 0.3 + 0.3 * Math.sin(t * 5 + f.ox * 30));
+    return;
+  }
+  const surf = ST.phase === 'surface';
+  const wy = surf ? waveY(f.x, t) : -9;
+  if (!f.air && surf && f.y < wy - 0.004 && f.vy < 0) f.air = true;
+  if (f.air && (!surf || (f.vy > 0 && f.y > wy))) { f.air = false; if (f.vy > 0.3) fishSplash(f.x, wy); f.vy *= 0.3; f.lift = Math.max(f.lift, 0.5); }
+  if (f.air) {
+    f.vy += 4.8 * dt; f.x += f.vx * dt; f.y += f.vy * dt;
+    f.ang = Math.atan2(f.vy, f.vx); f.ph += dt * 20; return;
+  }
+  const slx = s.cx + f.ox * s.dir, sly = s.cy + f.oy + Math.sin(t * 1.2 + f.ox * 8) * 0.025;
+  const k = f.lift > 0 ? 0.5 : 3;
+  let ax = (slx - f.x) * k + (s.vx - f.vx) * 1.6, ay = (sly - f.y) * k + (s.vy - f.vy) * 1.6;
+  const dx = f.x - P.x, dy = f.y - P.y, d2 = dx * dx + dy * dy;
+  if (d2 < 0.1 && !P.inBubble) {
+    const d = Math.sqrt(d2) + 1e-4, w = (0.316 - d) / 0.316;
+    ax += dx / d * w * 6; ay += dy / d * w * 6; if (w > 0.3) f.flash = Math.max(f.flash, 0.6);
+  }
+  if (f.gPull && G.active && G.b) {
+    const b = G.b, ex = b.x - f.x, ey = b.y - f.y;
+    ax += ex * 7 - f.vx * 2; ay += ey * 7 - f.vy * 2;
+    if ((Math.hypot(ex, ey) < b.r * 0.92 && b.r > 0.14) || G.stage !== 'inflate') { capture(f, b, 0.55, 0.88); ST.liftEvt = true; return; }
+  }
+  for (let i = 0; i < bubbles.length; i++) {
+    const b = bubbles[i]; if (b.r < 0.012) continue;
+    const bx = f.x - b.x, by = f.y - b.y, R = b.r * 4 + 0.06;
+    if (bx > R || bx < -R || by > R || by < -R) continue;
+    const d = Math.sqrt(bx * bx + by * by) + 1e-4; if (d > R) continue;
+    const w = 1 - d / R, w2 = w * w;
+    ay += b.vy * w2 * 10; ax += -bx * w2 * 5 + b.vx * w2 * 2;
+    ax += (-by / d) * w2 * 1.5 * f.spin; ay += (bx / d) * w2 * 1.5 * f.spin;
+    if (w > 0.3) { if (f.lift <= 0.2) ST.liftEvt = true; f.lift = Math.max(f.lift, 1.3); f.flash = 1; }
+    if (b.r >= 0.055 && d < b.r * 0.85 && b.cap.length < Math.floor(b.r / 0.021)) { capture(f, b, 0.05, 0.5); return; }
+  }
+  f.vx += ax * dt; f.vy += ay * dt; f.vx *= Math.exp(-0.5 * dt); f.vy *= Math.exp(-0.5 * dt);
+  const sp = Math.hypot(f.vx, f.vy); if (sp > 2.2) { f.vx *= 2.2 / sp; f.vy *= 2.2 / sp; }
+  f.x += f.vx * dt; f.y += f.vy * dt;
+  if (surf && f.y < wy + 0.025 && f.lift <= 0) f.vy += 2 * dt;
+  f.lift = Math.max(0, f.lift - dt); f.flash = Math.max(0, f.flash - dt * 1.3);
+  if (sp > 0.03) f.ang = angLerp(f.ang, Math.atan2(f.vy, f.vx), ease(7, dt));
+  f.ph += dt * (7 + sp * 18);
+}
+function updSchools(dt) {
+  const [top, bot] = schoolBand(), t = ST.t;
+  for (const s of schools) {
+    const i = s.i;
+    let tx = camX + VW * (i === 0 ? 0.3 : 0.72) + Math.sin(t * 0.09 + i * 2.1) * VW * 0.2;
+    let ty = top + (bot - top) * (i === 0 ? 0.2 : 0.7) + Math.sin(t * 0.16 + i * 1.3) * (bot - top) * 0.18;
+    // 特大の泡が出せそうなとき、近い群れがペンギンのそばへ寄ってくる
+    if (giantSoon() && i === 0) { tx = P.x + 0.05; ty = P.y - 0.2; }
+    if (G.active && s === G.school) { tx = G.b.x; ty = G.b.y; }
+    const offL = s.cx < camX - 0.4;
+    if (!G.active && (Math.abs(tx - s.cx) > VW + 1.2 || Math.abs(ty - s.cy) > 1.5 || (offL && tx - s.cx > VW * 0.6))) respawnSchool(s, tx, ty);
+    const vmax = Math.abs(tx - s.cx) > VW * 0.6 ? 0.8 : 0.45;
+    const mvx = clamp((tx - s.cx) * 0.7, -vmax, vmax), mvy = clamp((ty - s.cy) * 0.6, -0.2, 0.2);
+    s.vx = lerp(s.vx, mvx, ease(1.2, dt)); s.vy = lerp(s.vy, mvy, ease(1.2, dt));
+    s.cx += s.vx * dt; s.cy += s.vy * dt;
+    if (Math.abs(s.vx) > 0.04) s.dir = lerp(s.dir, Math.sign(s.vx), ease(1.5, dt));
+    for (const f of s.fish) updFish(f, s, dt);
+  }
+}
+function splashAt(x, wy, s) {
+  const n = Math.floor(10 + 40 * s);
+  for (let i = 0; i < n; i++) { const a = -Math.PI / 2 + rnd(-0.9, 0.9), sp = rnd(0.4, 1.5) * (0.5 + s); drops.push({ x: x + rnd(-0.06, 0.06), y: wy, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r: rnd(0.002, 0.007), life: 2 }); }
+  foams.push({ x, w: 0.08 + 0.1 * s, life: 2.4, max: 2.4 });
+  dist.push({ x0: x, t0: ST.t, a: 0.012 + 0.02 * s });
+  if (s > 0.5) mists.push({ x, y: wy - 0.05, r: 0.08, vy: -0.08, life: 0.9, max: 0.9 });
+  AU.splash(s);
+}
+function updFx(dt) {
+  const t = ST.t;
+  for (let i = drops.length - 1; i >= 0; i--) {
+    const d = drops[i]; d.vy += 4.8 * dt; d.x += d.vx * dt; d.y += d.vy * dt; d.life -= dt;
+    if ((d.vy > 0 && d.y > waveY(d.x, t)) || d.life <= 0) drops.splice(i, 1);
+  }
+  if (drops.length > 260) drops.splice(0, drops.length - 260);
+  for (let i = mists.length - 1; i >= 0; i--) { const m = mists[i]; m.life -= dt; m.r += dt * 0.12; m.y += m.vy * dt; if (m.life <= 0) mists.splice(i, 1); }
+  for (let i = foams.length - 1; i >= 0; i--) { foams[i].life -= dt; if (foams[i].life <= 0) foams.splice(i, 1); }
+  for (let i = dist.length - 1; i >= 0; i--) if (t - dist[i].t0 > 3.5) dist.splice(i, 1);
+  if (dist.length > 14) dist.splice(0, dist.length - 14);
+}
+function updJelly(dt) {
+  const j = jelly, [top, bot] = schoolBand();
+  j.ph += dt * 0.55; const pulse = Math.max(0, Math.sin(j.ph * TAU));
+  j.y += (-0.06 * pulse + 0.018) * dt; j.x -= 0.012 * dt;
+  if (j.y < top + 0.05) j.y += 0.03 * dt;
+  if (j.x < camX - 0.3 || j.x > camX + VW + 2.5 || j.y > bot + 0.6 || j.y < top - 0.6) { j.x = camX + VW + rnd(0.3, 1.5); j.y = rnd(top + 0.1, Math.max(top + 0.12, bot - 0.1)); }
+}
+function updGulls(dt) {
+  if (ST.phase !== 'surface') return;
+  ST.gullT -= dt;
+  if (ST.gullT <= 0) {
+    ST.gullT = rnd(7, 13); const dir = Math.random() < 0.5 ? 1 : -1;
+    gulls.push({ x: dir > 0 ? camX - 0.25 : camX + VW + 0.25, y: -rnd(0.13, 0.3) * Math.min(1.2, VH), vx: dir * rnd(0.16, 0.26) + 0.07, ph: rnd(0, TAU), glide: 0, s: rnd(0.8, 1.1) });
+    if (Math.random() < 0.75) AU.gull();
+  }
+  for (let i = gulls.length - 1; i >= 0; i--) {
+    const g = gulls[i]; g.x += g.vx * dt; g.y += Math.sin(ST.t * 0.7 + g.ph) * 0.012 * dt;
+    g.glide -= dt; if (g.glide < -1.3) g.glide = rnd(0.8, 2.2);
+    if (g.glide <= 0) g.ph += dt * 9;
+    if (g.x < camX - 0.6 || g.x > camX + VW + 0.6) gulls.splice(i, 1);
+  }
+}
+function updSnow(dcx, dcy, dt) {
+  const ww = VW + 0.2, hh = VH + 0.2;
+  for (const p of snow) {
+    p.x -= dcx * p.z; p.y -= dcy * p.z; p.x += p.dr * dt; p.y += 0.012 * dt * p.z;
+    p.x = ((p.x + 0.1) % ww + ww) % ww - 0.1; p.y = ((p.y + 0.1) % hh + hh) % hh - 0.1;
+  }
+}
+function updCamera(dt) {
+  const tx = P.x - VW * 0.34;
+  let ty;
+  if (G.active && G.stage !== 'inflate') ty = Math.max(camY1, Math.min(camY0, G.b.y - VH * 0.55 - 0.45 * sm(1 - G.b.y / 1.3)));
+  else ty = ST.phase === 'surface' ? camY1 : camY0;
+  camX += (tx - camX) * ease(2.6, dt);
+  camY += (ty - camY) * ease(G.active ? 7 : 3, dt);
+}
+function updHint(dt) {
+  const idle = ST.t - ST.lastInput;
+  const want = !G.active && !P.holding && !P.air && ((!ST.interacted && ST.t > 2.2) || (ST.interacted && idle > 9));
+  ST.hintA = lerp(ST.hintA, want ? 1 : 0, ease(want ? 2.5 : 12, dt));
+  ST.hintT = want ? ST.hintT + dt : 0;
+}
+
+// ---------------------------------------------------------------- render
+function drawSky(surfS) {
+  const t = ST.t, bottom = Math.min(H, surfS + 0.05 * Z);
+  ctx.save(); ctx.translate(0, -camY * Z); ctx.fillStyle = SP.gSky; ctx.fillRect(0, camY * Z, W, bottom); ctx.restore();
+  const R = 0.34 * Z;
+  ctx.drawImage(SP.sun, W * 0.8 - R, surfS - 0.33 * Z - R, R * 2, R * 2);
+  for (const c of CLOUDS) {
+    const span = VW + 1.2, cl = SP.clouds[c.k];
+    const x = (((c.x - camX * 0.05 - t * 0.008) % span) + span) % span - 0.6;
+    const w = cl.w * c.s, h = cl.h * c.s;
+    ctx.drawImage(cl.c, x * Z, surfS + c.y * Z - h * 0.5, w, h);
+  }
+  const co = SP.coast; let ox = -(((camX * 0.04 * Z) % co.w) + co.w) % co.w;
+  for (let x = ox - co.w; x < W; x += co.w) ctx.drawImage(co.c, x, surfS - co.h + 0.006 * Z, co.w, co.h);
+  for (const g of gulls) drawGull(g);
+}
+function drawGull(g) {
+  const sx = (g.x - camX) * Z, sy = (g.y - camY) * Z, s = 0.075 * Z * g.s, dir = g.vx > 0 ? 1 : -1;
+  const L = g.glide > 0 ? 0.3 : Math.sin(g.ph);
+  ctx.save(); ctx.translate(sx, sy); ctx.scale(dir, 1);
+  ctx.lineJoin = 'round'; ctx.lineWidth = Math.max(1, s * 0.025);
+  for (const side of [-1, 1]) {
+    ctx.save(); ctx.scale(side, 1);
+    ctx.beginPath();
+    ctx.moveTo(0.04 * s, -0.02 * s);
+    ctx.quadraticCurveTo(0.25 * s, -0.2 * s * L - 0.12 * s, 0.48 * s, -0.22 * s * L - 0.14 * s);
+    ctx.quadraticCurveTo(0.75 * s, -0.3 * s * L - 0.12 * s, 1.0 * s, -0.42 * s * L - 0.02 * s);
+    ctx.quadraticCurveTo(0.7 * s, -0.25 * s * L - 0.03 * s, 0.46 * s, -0.16 * s * L - 0.05 * s);
+    ctx.quadraticCurveTo(0.25 * s, -0.08 * s * L, 0.04 * s, 0.06 * s);
+    ctx.closePath();
+    ctx.fillStyle = side > 0 ? '#e2e8eb' : '#d3dbe0'; ctx.fill();
+    ctx.strokeStyle = 'rgba(85,98,110,0.45)'; ctx.stroke();
+    ctx.save(); ctx.clip(); ctx.fillStyle = '#2b3035'; ctx.fillRect(0.8 * s, -s, s, 2 * s); ctx.restore();
+    ctx.restore();
+  }
+  ctx.fillStyle = '#fbfcfc'; ctx.strokeStyle = 'rgba(85,98,110,0.35)';
+  ctx.beginPath(); ctx.ellipse(0, 0.03 * s, 0.27 * s, 0.075 * s, 0, 0, TAU); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.arc(0.25 * s, 0.0, 0.07 * s, 0, TAU); ctx.fill();
+  ctx.fillStyle = '#e9b93c'; ctx.beginPath(); ctx.moveTo(0.31 * s, -0.012 * s); ctx.lineTo(0.42 * s, 0.01 * s); ctx.lineTo(0.31 * s, 0.025 * s); ctx.fill();
+  ctx.fillStyle = '#1c1f22'; ctx.beginPath(); ctx.arc(0.27 * s, -0.018 * s, 0.012 * s, 0, TAU); ctx.fill();
+  ctx.restore();
+}
+function drawWater(skyVis) {
+  ctx.save(); ctx.translate(0, -camY * Z); ctx.fillStyle = SP.gWater;
+  if (!skyVis) { ctx.fillRect(0, camY * Z, W, H); ctx.restore(); return; }
+  ctx.restore();
+  ctx.beginPath(); ctx.moveTo(0, H + 2);
+  for (let i = 0; i <= 40; i++) ctx.lineTo(WX[i], WYS[i]);
+  ctx.lineTo(W, H + 2); ctx.closePath();
+  ctx.save(); ctx.translate(0, -camY * Z); ctx.fillStyle = SP.gWater; ctx.fill(); ctx.restore();
+}
+function drawRays(surfS, depthK) {
+  const top = Math.max(-0.1 * Z, surfS); if (top > H) return;
+  const inten = lerp(1.0, 1.1, depthK), t = ST.t;
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  for (const r of RAYS) {
+    const span = VW + 0.8, x = (((r.x - camX * 0.3) % span) + span) % span - 0.3;
+    const a = r.a * (0.55 + 0.45 * Math.sin(t * r.f + r.p)) * inten; if (a < 0.004) continue;
+    ctx.globalAlpha = a;
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.translate(x * Z, top);
+    ctx.rotate(0.24 + Math.sin(t * 0.07 + r.p) * 0.03);
+    const w = r.w * Z, len = (H - top) * 1.25 + 0.2 * Z;
+    ctx.drawImage(SP.ray, -w / 2, 0, w, len);
+  }
+  ctx.restore();
+}
+function drawReef() {
+  const baseY = (SB + 0.12 - camY) * Z;
+  if (baseY - SP.far.h > H) return;
+  const layers = [[SP.far, 0.25, 0.55], [SP.mid, 0.55, 0.85]];
+  for (const [L, p, a] of layers) {
+    const tw = L.w, ox = -(((camX * p * Z) % tw) + tw) % tw, y = baseY - L.h;
+    ctx.globalAlpha = a;
+    for (let x = ox; x < W; x += tw) ctx.drawImage(L.c, x, y, tw + 1, L.h);
+  }
+  ctx.globalAlpha = 1;
+}
+function drawSnow(layer) {
+  ctx.fillStyle = 'rgb(220,245,255)';
+  for (const p of snow) {
+    if ((p.z >= 1) !== (layer === 1)) continue;
+    if (camY + p.y < 0.04) continue;
+    ctx.globalAlpha = p.a; const s = p.s * p.z; ctx.fillRect(p.x * Z, p.y * Z, s, s);
+  }
+  ctx.globalAlpha = 1;
+}
+function drawJelly() {
+  const j = jelly, sx = (j.x - camX) * Z, sy = (j.y - camY) * Z, s = j.s * Z;
+  if (sx < -s * 3 || sx > W + s * 3 || sy < -s * 4 || sy > H + s * 2) return;
+  const pulse = Math.max(0, Math.sin(j.ph * TAU)), t = ST.t;
+  const wsc = 1 - 0.13 * pulse, hsc = 1 + 0.12 * pulse;
+  ctx.save(); ctx.translate(sx, sy); ctx.scale(s, s);
+  ctx.strokeStyle = 'rgba(225,240,255,0.35)'; ctx.lineWidth = 0.012;
+  for (let i = 0; i < 16; i++) { // ふちの短い触手
+    const x = (i / 15 * 2 - 1) * wsc * 0.98;
+    ctx.beginPath(); ctx.moveTo(x, 0.02); ctx.quadraticCurveTo(x + Math.sin(t * 2 + i) * 0.05, 0.18, x + Math.sin(t * 1.5 + i * 0.7) * 0.07, 0.32); ctx.stroke();
+  }
+  ctx.strokeStyle = 'rgba(235,225,250,0.45)'; ctx.lineWidth = 0.05; ctx.lineCap = 'round';
+  for (let i = 0; i < 4; i++) { // 口腕
+    const x = (i - 1.5) * 0.1;
+    ctx.beginPath(); ctx.moveTo(x, 0.0); ctx.bezierCurveTo(x + Math.sin(t * 1.3 + i) * 0.06, 0.2, x - Math.sin(t + i) * 0.06, 0.32, x + Math.sin(t * 0.9 + i * 2) * 0.05, 0.45); ctx.stroke();
+  }
+  ctx.beginPath(); ctx.moveTo(-wsc, 0);
+  ctx.bezierCurveTo(-wsc, -1.05 * hsc, wsc, -1.05 * hsc, wsc, 0);
+  ctx.quadraticCurveTo(0, 0.16, -wsc, 0); ctx.closePath();
+  ctx.fillStyle = SP.gJelly; ctx.fill();
+  ctx.strokeStyle = 'rgba(235,248,255,0.5)'; ctx.lineWidth = 0.025; ctx.stroke();
+  ctx.fillStyle = 'rgba(232,190,228,0.42)';
+  for (const [x, y, r, a] of [[-0.36, -0.34, 0.15, -0.5], [0.05, -0.42, 0.16, 0.2], [0.4, -0.33, 0.13, 0.7]]) {
+    ctx.beginPath(); ctx.ellipse(x * wsc, y * hsc, r, r * 0.55, a, 0, TAU); ctx.ellipse(x * wsc + 0.03, y * hsc + 0.02, r * 0.55, r * 0.28, a, 0, TAU, true); ctx.fill('evenodd');
+  }
+  ctx.restore();
+}
+function drawBladeS(bx, by, h, w, lean, ph, col, push) {
+  if (bx < -h || bx > W + h) return;
+  const n = 7, segL = h / n, t = ST.t;
+  let x = bx, y = by, a = -Math.PI / 2 + lean;
+  ctx.beginPath();
+  const R = [];
+  for (let i = 0; i <= n; i++) {
+    const ww = w * (1 - i / n * 0.7) * 0.5, nx = -Math.sin(a), ny = Math.cos(a);
+    if (i === 0) ctx.moveTo(x + nx * ww, y + ny * ww); else ctx.lineTo(x + nx * ww, y + ny * ww);
+    R.push(x - nx * ww, y - ny * ww);
+    a += Math.sin(t * 1.05 + ph + i * 0.45) * 0.085 + Math.sin(t * 0.6 + ph * 1.7) * 0.045 + push;
+    x += Math.cos(a) * segL; y += Math.sin(a) * segL;
+  }
+  ctx.lineTo(x, y);
+  for (let i = R.length - 2; i >= 0; i -= 2) ctx.lineTo(R[i], R[i + 1]);
+  ctx.closePath(); ctx.fillStyle = col; ctx.fill();
+}
+const GCOL = ['#3e7d5e', '#4c8762', '#35705a', '#5b8d5c'];
+function grassSeg(k, layer) {
+  const n = 1 + (hash(k * 5.7 + layer * 3.3) < 0.6 ? 1 : 0);
+  for (let c = 0; c < n; c++) {
+    const cx = k + hash(k * 9.1 + c * 4.7 + layer * 1.3), by = sandY(cx) + 0.012;
+    const blades = 3 + Math.floor(hash(k * 2.3 + c + layer) * 3), hgt = 0.22 + hash(k * 6.1 + c * 2 + layer) * 0.32;
+    let push = 0;
+    if (G.push > 0 && G.b) { const d = cx - G.b.x; push = Math.sign(d) * G.push * 0.045 * Math.exp(-Math.abs(d) * 1.5); }
+    for (let b = 0; b < blades; b++) {
+      const bx = cx + (b - blades / 2) * 0.012;
+      drawBladeS((bx - camX) * Z, (by - camY) * Z, hgt * (0.7 + 0.3 * hash(k + b * 1.9 + c)) * Z, 0.017 * Z,
+        (b - blades / 2) * 0.08, k * 1.3 + b * 0.7 + c, GCOL[(k * 3 + b + c) & 3], push);
+    }
+  }
+}
+function drawSeabed() {
+  if ((SB - 0.12 - camY) * Z > H + 10) return;
+  const N = 24;
+  ctx.beginPath(); ctx.moveTo(-2, H + 2);
+  for (let i = 0; i <= N; i++) { const sx = i / N * W; ctx.lineTo(sx, (sandY(camX + sx / Z) - camY) * Z); }
+  ctx.lineTo(W + 2, H + 2); ctx.closePath();
+  ctx.save(); ctx.translate(0, -camY * Z); ctx.fillStyle = SP.gSand; ctx.fill(); ctx.restore();
+  ctx.save(); ctx.clip();
+  const sd = SP.sand, ty = (SB - 0.06 - camY) * Z, ox = -(((camX * Z) % sd.w) + sd.w) % sd.w;
+  for (let x = ox; x < W; x += sd.w) ctx.drawImage(sd.c, x, ty, sd.w + 1, sd.h);
+  // コースティクス（水面の光の網目）
+  const tile = 0.62 * Z, k = tile / 128, ph = ST.t * 1.6, i0 = Math.floor(ph) % 12, i1 = (i0 + 1) % 12, fr = ph - Math.floor(ph);
+  const cox = -(((camX * Z) % tile) + tile) % tile, top = (SB - 0.1 - camY) * Z;
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.translate(cox, top); ctx.scale(k, k * 0.5);
+  const fw = (W + tile * 2) / k, fh = (H - top) / (k * 0.5) + 20;
+  ctx.globalAlpha = 0.2 * (1 - fr); ctx.fillStyle = SP.cau[i0]; ctx.fillRect(0, -10, fw, fh);
+  ctx.globalAlpha = 0.2 * fr; ctx.fillStyle = SP.cau[i1]; ctx.fillRect(0, -10, fw, fh);
+  ctx.restore();
+  // 岩・ヒトデ・貝・海草
+  const k0 = Math.floor(camX) - 1, k1 = Math.floor(camX + VW) + 1;
+  for (let kk = k0; kk <= k1; kk++) grassSeg(kk, 0);
+  for (let kk = k0; kk <= k1; kk++) {
+    for (let j = 0; j < 2; j++) {
+      if (hash(kk * 3.17 + j * 11.3) < (j ? 0.35 : 0.6)) {
+        const x = kk + hash(kk * 7.3 + j * 2.1), sc = 0.5 + hash(kk * 2.9 + j) * 0.8, r = SP.rocks[Math.floor(hash(kk * 1.7 + j * 5) * 3)];
+        const sx = (x - camX) * Z, sy = (sandY(x) + 0.025 - camY) * Z;
+        if (sx + r.w * sc > 0 && sx - r.w * sc < W) ctx.drawImage(r.c, sx - r.ox * sc, sy - r.oy * sc, r.w * sc, r.h * sc);
+      }
+    }
+    if (hash(kk * 4.41) < 0.5) {
+      const x = kk + hash(kk * 6.6), st = SP.star, sx = (x - camX) * Z, sy = (sandY(x) + 0.03 - camY) * Z;
+      ctx.save(); ctx.translate(sx, sy); ctx.rotate(hash(kk * 9.9) * 1.2 - 0.6); ctx.scale(1, 0.55);
+      ctx.drawImage(st.c, -st.w / 2, -st.w / 2, st.w, st.w); ctx.restore();
+    }
+    if (hash(kk * 8.83) < 0.6) {
+      const x = kk + hash(kk * 3.3 + 1), sh = SP.shell, sx = (x - camX) * Z, sy = (sandY(x) + 0.035 - camY) * Z;
+      ctx.drawImage(sh.c, sx - sh.w / 2, sy - sh.oy, sh.w, sh.h);
+    }
+  }
+  for (let kk = k0; kk <= k1; kk++) grassSeg(kk, 1);
+}
+function drawForeground() {
+  const p = 1.3, off = (camY0 - camY) * Z * 0.3;
+  const baseY = (SB + 0.16 - camY) * Z + off; if (baseY - 0.8 * Z > H) return;
+  const k0 = Math.floor(camX * p / 2.2) - 1, k1 = k0 + Math.ceil(VW * p / 2.2) + 2;
+  for (let k = k0; k <= k1; k++) {
+    if (hash(k * 3.71) > 0.55) continue;
+    const sx = (k + hash(k * 1.9)) * 2.2 * Z - camX * p * Z;
+    for (let b = 0; b < 4; b++) drawBladeS(sx + (b - 1.5) * 0.022 * Z, baseY, (0.2 + hash(k * 2.2 + b) * 0.16) * Z, 0.04 * Z, (b - 1.5) * 0.12, k * 2 + b, '#1c4a3d', 0);
+  }
+}
+const FSEQ = [0, 1, 2, 3, 2, 1];
+function drawFishAll() {
+  const F = SP.fish, t = ST.t, m = 0.06 * Z;
+  for (const s of schools) for (const f of s.fish) {
+    const sx = (f.x - camX) * Z, sy = (f.y - camY) * Z;
+    if (sx < -m || sx > W + m || sy < -m || sy > H + m) continue;
+    const fr = FSEQ[Math.floor(f.ph) % 6];
+    const shine = 0.5 + 0.5 * Math.sin(f.ang * 3 + t * 0.8 + f.ox * 12);
+    const lv = f.flash > 0.5 ? 2 : (f.flash > 0.15 || shine > 0.88) ? 1 : 0;
+    const c = Math.cos(f.ang), sn = Math.sin(f.ang), fl = c < 0 ? -1 : 1, k = DPR * f.s;
+    ctx.setTransform(c * k, sn * k, -sn * k * fl, c * k * fl, sx * DPR, sy * DPR);
+    ctx.drawImage(F.f[lv][fr], -F.ox / DPR, -F.oy / DPR, F.w / DPR, F.h / DPR);
+  }
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+}
+function part(img, ox, oy, x, y, rot) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
+  ctx.drawImage(img, -ox / DPR, -oy / DPR, img.width / DPR, img.height / DPR); ctx.restore();
+}
+function drawEye(x, y, Lc, px, py) {
+  const r = 0.026 * Lc;
+  ctx.save(); ctx.translate(x, y); ctx.scale(1 / px, 1 / py);
+  ctx.lineCap = 'round';
+  if (P.eye === 'squint') {
+    // ぎゅっと閉じた目（下に弧を描く太めの線）
+    ctx.strokeStyle = 'rgba(235,238,240,0.95)'; ctx.lineWidth = r * 0.5;
+    ctx.beginPath(); ctx.moveTo(-r * 1.0, -r * 0.15); ctx.quadraticCurveTo(0, r * 0.75, r * 1.0, -r * 0.15); ctx.stroke();
+  } else if (P.eye === 'happy') {
+    ctx.strokeStyle = 'rgba(235,238,240,0.95)'; ctx.lineWidth = r * 0.42;
+    ctx.beginPath(); ctx.arc(0, r * 0.5, r * 0.95, Math.PI * 1.15, Math.PI * 1.85); ctx.stroke();
+  } else if (P.eye === 'blink') {
+    ctx.strokeStyle = 'rgba(210,215,220,0.85)'; ctx.lineWidth = r * 0.35;
+    ctx.beginPath(); ctx.moveTo(-r * 0.9, r * 0.1); ctx.quadraticCurveTo(0, r * 0.45, r * 0.9, r * 0.1); ctx.stroke();
+  } else {
+    ctx.fillStyle = '#6a2a1c'; ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#0a0a0a'; ctx.beginPath(); ctx.arc(r * 0.12, 0, r * 0.62, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(-r * 0.18, -r * 0.35, r * 0.3, 0, TAU); ctx.fill();
+  }
+  ctx.restore();
+}
+function drawPenguin() {
+  const S = SP.peng[(P.air || P.inBubble) ? 1 : 0], Lc = LU * Z, t = ST.t;
+  let sx = (P.x - camX) * Z, sy = (P.y - camY) * Z;
+  if (P.holding) { const c = 0.3 + chargeC() + extraPuff(); sx += (Math.sin(t * 53) * 0.004 + Math.sin(t * 77) * 0.003) * Z * c; sy += Math.sin(t * 61) * 0.003 * Z * c; }
+  if (ST.hintA > 0.5) sy += Math.sin(ST.hintT * 9) * 0.004 * Z; // おしりをふりふり
+  const [px, py] = puffXY();
+  ctx.save(); ctx.translate(sx, sy); ctx.rotate(P.ang + P.spin);
+  const flap = P.flapA;
+  part(S.flip, S.fox, S.foy, 0.11 * Lc * px, -0.01 * Lc * py, flap + 0.14);
+  part(S.foot, S.fpx, S.fpy, -0.31 * Lc * px, 0.1 * Lc * py, P.kick - 0.1);
+  ctx.save(); ctx.scale(px, py);
+  ctx.drawImage(S.body, -S.ox / DPR, -S.oy / DPR, S.body.width / DPR, S.body.height / DPR);
+  drawEye(0.272 * Lc, -0.07 * Lc, Lc, px, py);
+  ctx.restore();
+  part(S.foot, S.fpx, S.fpy, -0.34 * Lc * px, 0.125 * Lc * py, -P.kick);
+  part(S.flip, S.fox, S.foy, 0.13 * Lc * px, 0.03 * Lc * py, flap);
+  ctx.restore();
+}
+function drawBub(x, y, r, age, ph) {
+  const sx = (x - camX) * Z, sy = (y - camY) * Z, rr = r * Z;
+  if (sx + rr < 0 || sx - rr > W || sy + rr < 0 || sy - rr > H) return;
+  const wob = Math.sin(age * (r > 0.05 ? 6 : 11) + ph) * (r > 0.02 ? 0.06 : 0.025);
+  let ax = 1 + wob, ay = 1 - wob; if (r > 0.05) { ay *= 0.93; ax *= 1.04; }
+  ctx.drawImage(rr > 46 ? SP.bubBig : SP.bub, sx - rr * ax, sy - rr * ay, rr * 2 * ax, rr * 2 * ay);
+}
+function drawBubbles() {
+  for (const b of bubbles) drawBub(b.x, b.y, b.r, b.age, b.ph);
+  if (P.holding) { const r = chargeR(), [x, y] = chargeBubblePos(r); drawBub(x, y, r, ST.t, 0); }
+  if (G.active && G.b) drawBub(G.b.x, G.b.y, G.b.r, G.b.age * 0.8, 0);
+}
+function drawSurfaceOverlay() {
+  const t = ST.t;
+  ctx.lineJoin = 'round';
+  const path = off => { ctx.beginPath(); for (let i = 0; i <= 40; i++) { const y = WYS[i] + off; i ? ctx.lineTo(WX[i], y) : ctx.moveTo(WX[i], y); } };
+  ctx.beginPath(); ctx.moveTo(WX[0], WYS[0]);
+  for (let i = 1; i <= 40; i++) ctx.lineTo(WX[i], WYS[i]);
+  ctx.lineTo(W, (0.14 - camY) * Z); ctx.lineTo(0, (0.14 - camY) * Z); ctx.closePath();
+  ctx.save(); ctx.translate(0, -camY * Z); ctx.fillStyle = SP.gUnder; ctx.fill(); ctx.restore();
+  path(0); ctx.strokeStyle = 'rgba(20,70,95,0.35)'; ctx.lineWidth = 0.004 * Z; ctx.stroke();
+  path(-0.002 * Z); ctx.strokeStyle = 'rgba(255,255,255,0.8)'; ctx.lineWidth = 0.0025 * Z; ctx.stroke();
+  // 泡（あわ）のふち
+  for (const f of foams) {
+    const sx = (f.x - camX) * Z; if (sx < -100 || sx > W + 100) continue;
+    const sy = (waveY(f.x, t) - camY) * Z, a = f.life / f.max;
+    ctx.globalAlpha = 0.75 * a; ctx.drawImage(SP.soft, sx - f.w * Z * 0.6, sy - 0.012 * Z, f.w * Z * 1.2, 0.026 * Z);
+  }
+  // きらきら
+  ctx.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < 16; i++) {
+    const u = hash(i * 7.7 + Math.floor(t * 0.5 + hash(i))), a = Math.pow(Math.max(0, Math.sin(t * 2.7 + i * 1.9)), 8);
+    if (a < 0.05) continue;
+    const x = (0.35 + 0.65 * u) * W, wx = camX + x / Z, y = (waveY(wx, t) - camY) * Z - 0.004 * Z, s = 0.04 * Z * (0.5 + a);
+    ctx.globalAlpha = a * 0.9; ctx.drawImage(SP.glint, x - s / 2, y - s / 2, s, s);
+  }
+  ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+}
+function drawDrops() {
+  if (drops.length) {
+    ctx.fillStyle = 'rgba(238,250,255,0.92)';
+    ctx.beginPath();
+    for (const d of drops) { const sx = (d.x - camX) * Z, sy = (d.y - camY) * Z, r = Math.max(1, d.r * Z); ctx.moveTo(sx + r, sy); ctx.arc(sx, sy, r, 0, TAU); }
+    ctx.fill();
+  }
+  for (const m of mists) { const sx = (m.x - camX) * Z, sy = (m.y - camY) * Z, r = m.r * Z; ctx.globalAlpha = 0.35 * (m.life / m.max); ctx.drawImage(SP.soft, sx - r, sy - r, r * 2, r * 2); }
+  ctx.globalAlpha = 1;
+}
+function drawHint() {
+  if (ST.hintA < 0.02) return;
+  const [vx, vy] = localW(VENT[0], VENT[1]), bx = (vx - camX) * Z, by = (vy - camY) * Z, h = SP.hand;
+  const T = ST.hintT % 2.0;
+  let d = 1, press = 0;
+  if (T < 0.5) d = 1 - sm(T / 0.5); else if (T < 0.9) { d = 0; press = sm((T - 0.5) / 0.15); } else if (T < 1.3) d = sm((T - 0.9) / 0.4); else d = 1;
+  const ang = 0.55, dist0 = 0.07 * Z * d;
+  const tx = bx - Math.sin(ang) * dist0 - 0.004 * Z, ty = by + Math.cos(ang) * dist0 + 0.006 * Z;
+  ctx.globalAlpha = ST.hintA;
+  if (T >= 0.5 && T < 1.4) { // 波紋
+    const k = (T - 0.5) / 0.9; ctx.strokeStyle = 'rgba(255,255,255,' + (0.8 * (1 - k)) + ')'; ctx.lineWidth = 0.008 * Z;
+    ctx.beginPath(); ctx.arc(bx, by, (0.02 + 0.07 * k) * Z, 0, TAU); ctx.stroke();
+  }
+  ctx.save(); ctx.translate(tx, ty); ctx.rotate(ang); const sc = 1 - press * 0.08; ctx.scale(sc, sc);
+  ctx.drawImage(h.c, -h.tx, -h.ty, h.w, h.h); ctx.restore();
+  ctx.globalAlpha = 1;
+}
+function render() {
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+  const t = ST.t, surfS = (0 - camY) * Z;
+  for (let i = 0; i <= 40; i++) { const sx = i / 40 * W; WX[i] = sx; WYS[i] = (waveY(camX + sx / Z, t) - camY) * Z; }
+  const skyVis = surfS > -0.08 * Z;
+  if (skyVis) drawSky(surfS);
+  drawWater(skyVis);
+  const depthK = clamp((camY0 - camY) / Math.max(0.01, camY0 - camY1), 0, 1);
+  drawRays(surfS, depthK);
+  drawReef();
+  drawSnow(0);
+  drawJelly();
+  drawSeabed();
+  drawFishAll();
+  drawPenguin();
+  drawBubbles();
+  drawForeground();
+  drawSnow(1);
+  if (skyVis) drawSurfaceOverlay();
+  drawDrops();
+  ctx.globalAlpha = lerp(0.95, 0.45, depthK); ctx.drawImage(SP.vig, 0, 0, W, H); ctx.globalAlpha = 1;
+  drawHint();
+  if (ST.flash > 0) { ctx.globalAlpha = ST.flash; ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; }
+  if (ST.fade > 0) { ctx.globalAlpha = ST.fade; ctx.fillStyle = '#04121e'; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; }
+}
+
+// ---------------------------------------------------------------- update loop
+function update(dt) {
+  ST.t += dt; ST.elapsed += dt;
+  if (ST.fade > 0) ST.fade = Math.max(0, ST.fade - dt / 1.2);
+  if (ST.flash > 0) ST.flash = Math.max(0, ST.flash - dt * 1.4);
+  // 放っておいても 45 秒で自分から特大のおならをする
+  if (ST.phase === 'deep' && !G.active && !P.holding && ST.elapsed > 45) { P.holding = true; P.self = true; P.holdT = CHT * 0.6; AU.chargeStart(); }
+  if (G.active) updGiant(dt); else updPenguin(dt);
+  animPenguin(dt);
+  updBubbles(dt); updSchools(dt); updFx(dt); updJelly(dt); updGulls(dt);
+  const ocx = camX, ocy = camY; updCamera(dt); updSnow(camX - ocx, camY - ocy, dt);
+  updHint(dt);
+  if (ST.liftEvt) { ST.liftEvt = false; AU.sparkle(); }
+}
+let lastT = 0, accT = -3, accN = 0, accS = 0;
+function frame(now) {
+  requestAnimationFrame(frame);
+  let dt = lastT ? (now - lastT) / 1000 : 0.016; lastT = now;
+  if (!(dt > 0)) dt = 0.016; if (dt > 0.05) dt = 0.05;
+  if (!NOADAPT) { // 重い端末では解像度を少し下げる
+    accT += dt; if (accT > 0) { accS += dt; accN++; }
+    if (accT > 2.5) { const avg = accS / Math.max(1, accN); if (avg > 0.024 && quality > 0.66) { quality *= 0.8; resize(); } accT = 0; accS = 0; accN = 0; }
+  }
+  update(dt); render();
+}
+
+// ---------------------------------------------------------------- input
+let pointerId = null;
+function setAim(e) { const py = (P.y - camY) * Z; P.aim = clamp((e.clientY - py) / (0.3 * Z), -1, 1); }
+function giantTap(e) {
+  const wx = camX + e.clientX / Z, wy = camY + e.clientY / Z;
+  for (let i = 0; i < 5; i++) addBubble(wx + rnd(-0.02, 0.02), wy + rnd(-0.02, 0.02), rnd(0.005, 0.015), rnd(-0.1, 0.1), 0);
+  AU.tiny();
+}
+cv.addEventListener('pointerdown', e => {
+  e.preventDefault(); AU.unlock();
+  ST.lastInput = ST.t; ST.interacted = true;
+  if (pointerId !== null) return;
+  pointerId = e.pointerId; try { cv.setPointerCapture(e.pointerId); } catch (_) {}
+  setAim(e);
+  if (G.active) { giantTap(e); return; }
+  if (P.holding && P.self) { P.self = false; return; }
+  if (!P.holding) startCharge();
+}, { passive: false });
+cv.addEventListener('pointermove', e => { if (e.pointerId === pointerId) setAim(e); });
+const up = e => {
+  if (e.pointerId !== pointerId) return;
+  pointerId = null; ST.lastInput = ST.t; P.rehold = 0; AU.unlock();
+  if (P.holding && !P.self) release();
+};
+cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up); cv.addEventListener('lostpointercapture', up);
+['touchend', 'click', 'mousedown', 'keydown'].forEach(ev => window.addEventListener(ev, () => AU.unlock(), { passive: true }));
+document.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
+document.addEventListener('gesturestart', e => e.preventDefault());
+document.addEventListener('dblclick', e => e.preventDefault());
+document.addEventListener('contextmenu', e => e.preventDefault());
+document.addEventListener('visibilitychange', () => {
+  if (!AU.c) return;
+  try { if (document.hidden) AU.c.suspend(); else AU.c.resume(); } catch (e) {}
+});
+let rzT = 0;
+window.addEventListener('resize', () => { clearTimeout(rzT); rzT = setTimeout(resize, 120); });
+
+init();
+// テスト用（画面には何も出ない）
+window.__e01 = { P, ST, G, AU, schools: () => schools, cam: () => ({ camX, camY, Z }), vent: () => { const [x, y] = localW(VENT[0], VENT[1]); return [(x - camX) * Z, (y - camY) * Z]; } };
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
