@@ -1,0 +1,1931 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>&#x1F411;</title>
+<style>
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #bfe9ff;
+    touch-action: none;
+    overscroll-behavior: none;
+  }
+
+  #stage {
+    display: block;
+    width: 100vw;
+    height: 100vh;
+    touch-action: none;
+  }
+
+  #feather-cloud {
+    cursor: grab;
+  }
+
+  #feather-cloud:active {
+    cursor: grabbing;
+  }
+</style>
+</head>
+<body>
+<svg id="stage" viewBox="0 0 1366 1024" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <!-- Sky and Meadow Gradients -->
+    <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#9be0ff"/>
+      <stop offset="55%" stop-color="#d8f4ff"/>
+      <stop offset="100%" stop-color="#fff9e6"/>
+    </linearGradient>
+
+    <radialGradient id="sunGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#fff8b8" stop-opacity="1"/>
+      <stop offset="45%" stop-color="#ffe780" stop-opacity="0.65"/>
+      <stop offset="100%" stop-color="#ffe780" stop-opacity="0"/>
+    </radialGradient>
+
+    <linearGradient id="farHillGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#a8e490"/>
+      <stop offset="100%" stop-color="#7ec96b"/>
+    </linearGradient>
+
+    <linearGradient id="midHillGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#92de78"/>
+      <stop offset="100%" stop-color="#65b855"/>
+    </linearGradient>
+
+    <linearGradient id="meadowGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#84d969"/>
+      <stop offset="45%" stop-color="#68c252"/>
+      <stop offset="100%" stop-color="#4da33d"/>
+    </linearGradient>
+
+    <linearGradient id="cloudBodyGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="72%" stop-color="#f7fbff"/>
+      <stop offset="100%" stop-color="#deeeff"/>
+    </linearGradient>
+
+    <radialGradient id="cloudHaloGrad" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.85"/>
+      <stop offset="55%" stop-color="#fff3d1" stop-opacity="0.4"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+
+    <radialGradient id="cheekGrad" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#ff7a9e" stop-opacity="0.85"/>
+      <stop offset="100%" stop-color="#ff7a9e" stop-opacity="0"/>
+    </radialGradient>
+
+    <radialGradient id="shadowGrad" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#2f6e24" stop-opacity="0.34"/>
+      <stop offset="70%" stop-color="#2f6e24" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#2f6e24" stop-opacity="0"/>
+    </radialGradient>
+
+    <filter id="softShadow" x="-15%" y="-15%" width="130%" height="135%">
+      <feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#4b89a8" flood-opacity="0.18"/>
+    </filter>
+
+    <filter id="woolShadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="6" stdDeviation="7" flood-color="#2d6323" flood-opacity="0.18"/>
+    </filter>
+
+    <!-- Reusable Feather Shape -->
+    <g id="featherShape">
+      <path d="M 0,-24 C 11,-18 14,-4 9,10 C 6,16 3,20 0,24 C -3,20 -6,16 -9,10 C -14,-4 -11,-18 0,-24 Z" fill="currentColor" opacity="0.92"/>
+      <path d="M -8,-6 L -2,-2 L -9,2 Z" fill="#ffffff" opacity="0.35"/>
+      <path d="M 8,-10 L 2,-5 L 9,-1 Z" fill="#ffffff" opacity="0.35"/>
+      <path d="M 0,-23 Q 1,0 0,28" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" fill="none" opacity="0.9"/>
+    </g>
+
+    <!-- Reusable Sparkle Shape -->
+    <path id="sparkleShape" d="M 0,-12 Q 0,0 12,0 Q 0,0 0,12 Q 0,0 -12,0 Q 0,0 0,-12 Z" fill="#fffbe0"/>
+  </defs>
+
+  <!-- Sky -->
+  <rect width="1366" height="1024" fill="url(#skyGrad)"/>
+
+  <!-- Sun -->
+  <g id="sun-group" transform="translate(1160, 155)">
+    <circle id="sun-rays-outer" r="145" fill="url(#sunGlow)"/>
+    <g id="sun-petals" opacity="0.55"></g>
+    <circle r="58" fill="#ffe46b"/>
+    <circle r="48" fill="#fff39e"/>
+  </g>
+
+  <!-- Background Drifting Clouds -->
+  <g id="bg-clouds"></g>
+
+  <!-- Distant Rolling Hills -->
+  <path d="M -60,640 Q 240,515 560,605 T 1180,585 Q 1310,565 1430,615 L 1430,1030 L -60,1030 Z" fill="url(#farHillGrad)"/>
+  <path d="M -60,685 Q 340,590 730,665 T 1430,645 L 1430,1030 L -60,1030 Z" fill="url(#midHillGrad)"/>
+
+  <!-- Wooden Garden Fence in Background -->
+  <g id="garden-fence" opacity="0.88">
+    <rect x="70" y="612" width="320" height="12" rx="6" fill="#f5ead6"/>
+    <rect x="70" y="642" width="320" height="12" rx="6" fill="#ebd9bc"/>
+    <rect x="95" y="585" width="22" height="88" rx="10" fill="#fff7e8"/>
+    <rect x="165" y="585" width="22" height="88" rx="10" fill="#fff7e8"/>
+    <rect x="235" y="585" width="22" height="88" rx="10" fill="#fff7e8"/>
+    <rect x="305" y="585" width="22" height="88" rx="10" fill="#fff7e8"/>
+    <rect x="365" y="585" width="22" height="88" rx="10" fill="#fff7e8"/>
+
+    <rect x="980" y="605" width="310" height="12" rx="6" fill="#f5ead6"/>
+    <rect x="980" y="635" width="310" height="12" rx="6" fill="#ebd9bc"/>
+    <rect x="1000" y="578" width="22" height="88" rx="10" fill="#fff7e8"/>
+    <rect x="1070" y="578" width="22" height="88" rx="10" fill="#fff7e8"/>
+    <rect x="1140" y="578" width="22" height="88" rx="10" fill="#fff7e8"/>
+    <rect x="1210" y="578" width="22" height="88" rx="10" fill="#fff7e8"/>
+    <rect x="1270" y="578" width="22" height="88" rx="10" fill="#fff7e8"/>
+  </g>
+
+  <!-- Main Foreground Meadow -->
+  <path d="M -60,715 Q 420,655 760,700 T 1430,695 L 1430,1040 L -60,1040 Z" fill="url(#meadowGrad)"/>
+
+  <!-- Back Grass & Accumulated Back Flowers -->
+  <g id="grass-back"></g>
+  <g id="flowers-back"></g>
+
+  <!-- Cloud Ground Shadow -->
+  <ellipse id="cloud-ground-shadow" cx="683" cy="875" rx="145" ry="26" fill="url(#shadowGrad)" opacity="0.5"/>
+
+  <!-- Sheep Ground Shadow -->
+  <ellipse id="sheep-shadow" cx="683" cy="858" rx="205" ry="44" fill="url(#shadowGrad)"/>
+
+  <!-- Edible Clover Tuft in Front of Sheep -->
+  <g id="snack-grass" transform="translate(455, 845)">
+    <path d="M 0,12 Q -14,-18 -24,-34 Q -8,-18 -3,10 Z" fill="#49a838"/>
+    <path d="M 4,12 Q 2,-26 8,-42 Q 11,-20 9,12 Z" fill="#5ec74a"/>
+    <path d="M 10,12 Q 22,-16 32,-30 Q 19,-10 14,12 Z" fill="#49a838"/>
+    <circle cx="-18" cy="-28" r="7" fill="#7be065"/>
+    <circle cx="8" cy="-38" r="8" fill="#89eb73"/>
+    <circle cx="27" cy="-24" r="6.5" fill="#7be065"/>
+  </g>
+
+  <!-- THE BIG FLUFFY SHEEP -->
+  <g id="sheep-root" transform="translate(683, 695)">
+    <g id="sheep-shake-wrap">
+      <g id="sheep-breath-wrap">
+
+        <!-- Back Legs -->
+        <g id="leg-back-left" transform="translate(-82, 85)">
+          <rect x="-17" y="0" width="34" height="82" rx="17" fill="#594a42"/>
+          <path d="M -19,65 Q -19,86 0,86 Q 19,86 19,65 Z" fill="#3d312b"/>
+        </g>
+        <g id="leg-back-right" transform="translate(78, 85)">
+          <rect x="-17" y="0" width="34" height="82" rx="17" fill="#594a42"/>
+          <path d="M -19,65 Q -19,86 0,86 Q 19,86 19,65 Z" fill="#3d312b"/>
+        </g>
+
+        <!-- Fluffy Tail -->
+        <g id="sheep-tail" transform="translate(162, 8)">
+          <circle cx="18" cy="0" r="30" fill="#fffdf7"/>
+          <circle cx="34" cy="-8" r="23" fill="#fffdf7"/>
+          <circle cx="30" cy="12" r="22" fill="#fffdf7"/>
+        </g>
+
+        <!-- Front Legs -->
+        <g id="leg-front-left" transform="translate(-108, 92)">
+          <rect x="-18" y="0" width="36" height="84" rx="18" fill="#705e54"/>
+          <path d="M -20,67 Q -20,88 0,88 Q 20,88 20,67 Z" fill="#473a33"/>
+        </g>
+        <g id="leg-front-right" transform="translate(48, 92)">
+          <rect x="-18" y="0" width="36" height="84" rx="18" fill="#705e54"/>
+          <path d="M -20,67 Q -20,88 0,88 Q 20,88 20,67 Z" fill="#473a33"/>
+        </g>
+
+        <!-- Soft Inner Core Body (always visible even right when puffs pop) -->
+        <ellipse id="sheep-core-body" cx="10" cy="12" rx="142" ry="102" fill="#fffaf0"/>
+
+        <!-- Dynamic Swelling Wool Puffs Container -->
+        <g id="sheep-wool-group" filter="url(#woolShadow)"></g>
+
+        <!-- Sheep Head & Neck Group (rotates down to eat grass, wiggles when tickled) -->
+        <g id="sheep-head-pivot" transform="translate(-142, -18)">
+          <g id="sheep-head-inner">
+            <!-- Left & Right Ears -->
+            <g id="ear-left" transform="translate(-48, -28) rotate(-18)">
+              <ellipse cx="-26" cy="4" rx="32" ry="15" fill="#705e54"/>
+              <ellipse cx="-24" cy="5" rx="22" ry="9" fill="#f7b7c4"/>
+            </g>
+            <g id="ear-right" transform="translate(44, -32) rotate(16)">
+              <ellipse cx="26" cy="4" rx="32" ry="15" fill="#705e54"/>
+              <ellipse cx="24" cy="5" rx="22" ry="9" fill="#f7b7c4"/>
+            </g>
+
+            <!-- Cozy Face Shape -->
+            <path d="M -56,-22 C -62,-62 62,-62 56,-22 C 66,28 46,68 0,70 C -46,68 -66,28 -56,-22 Z" fill="#fff0dc" stroke="#ecd5b8" stroke-width="2.5"/>
+
+            <!-- Rosy Cheeks -->
+            <ellipse id="cheek-left" cx="-38" cy="24" rx="20" ry="14" fill="url(#cheekGrad)"/>
+            <ellipse id="cheek-right" cx="38" cy="24" rx="20" ry="14" fill="url(#cheekGrad)"/>
+
+            <!-- Normal Blinking Eyes -->
+            <g id="eyes-normal">
+              <g id="eye-left-wrap" transform="translate(-24, 2)">
+                <ellipse rx="10.5" ry="12.5" fill="#362922"/>
+                <circle cx="-3.5" cy="-4.5" r="4.2" fill="#ffffff"/>
+                <circle cx="3" cy="3.5" r="2" fill="#ffffff"/>
+              </g>
+              <g id="eye-right-wrap" transform="translate(24, 2)">
+                <ellipse rx="10.5" ry="12.5" fill="#362922"/>
+                <circle cx="-3.5" cy="-4.5" r="4.2" fill="#ffffff"/>
+                <circle cx="3" cy="3.5" r="2" fill="#ffffff"/>
+              </g>
+            </g>
+
+            <!-- Happy Laughing Eyes (shown when tickled) -->
+            <g id="eyes-happy" opacity="0">
+              <path d="M -36,5 Q -24,-10 -12,5" stroke="#362922" stroke-width="5.5" stroke-linecap="round" fill="none"/>
+              <path d="M 12,5 Q 24,-10 36,5" stroke="#362922" stroke-width="5.5" stroke-linecap="round" fill="none"/>
+            </g>
+
+            <!-- Cute Nose & Mouth States -->
+            <ellipse cx="0" cy="22" rx="6.5" ry="4.5" fill="#dba98f"/>
+
+            <!-- Calm Smile -->
+            <path id="mouth-calm" d="M -12,33 Q -6,41 0,34 Q 6,41 12,33" stroke="#5c4438" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+
+            <!-- Big Tickled Giggle Mouth -->
+            <path id="mouth-laugh" d="M -16,31 Q 0,55 16,31 Z" fill="#ff8ba7" stroke="#5c4438" stroke-width="3.5" stroke-linejoin="round" opacity="0"/>
+
+            <!-- Munching Grass Mouth -->
+            <ellipse id="mouth-chew" cx="0" cy="37" rx="9" ry="6" fill="#ff9bb3" stroke="#5c4438" stroke-width="3.2" opacity="0"/>
+
+            <!-- Little Grass Blade Held in Mouth While Munching -->
+            <g id="mouth-grass-prop" opacity="0" transform="translate(-4, 38)">
+              <path d="M 0,0 Q -16,10 -28,22" stroke="#53ba41" stroke-width="4.5" stroke-linecap="round" fill="none"/>
+              <circle cx="-28" cy="22" r="5" fill="#7be368"/>
+            </g>
+
+            <!-- Fluffy Forehead Crown Wool -->
+            <g id="head-wool-group"></g>
+          </g>
+        </g>
+
+      </g>
+    </g>
+  </g>
+
+  <!-- Falling Feathers Layer -->
+  <g id="feathers-layer"></g>
+
+  <!-- Popping Wool Morphing Particles & Sparkles Layer -->
+  <g id="pop-particles-layer"></g>
+
+  <!-- Foreground Accumulated Flowers & Swaying Foreground Grass -->
+  <g id="flowers-front"></g>
+  <g id="grass-front"></g>
+
+  <!-- Ambient & Spawned Butterflies Layer -->
+  <g id="butterflies-layer"></g>
+
+  <!-- THE INTERACTIVE FEATHER CLOUD -->
+  <g id="feather-cloud" transform="translate(683, 210)">
+    <!-- Soft Invitation Halo -->
+    <ellipse id="cloud-halo" cx="0" cy="5" rx="225" ry="135" fill="url(#cloudHaloGrad)"/>
+
+    <g id="cloud-squish-wrap" filter="url(#softShadow)">
+      <!-- Embedded Decorative Feathers Peeking Out of the Cloud -->
+      <g id="cloud-tucked-feathers">
+        <g transform="translate(-128, -36) rotate(-32) scale(1.1)" style="color:#ffd1e6">
+          <use href="#featherShape"/>
+        </g>
+        <g transform="translate(128, -32) rotate(34) scale(1.1)" style="color:#c7ecff">
+          <use href="#featherShape"/>
+        </g>
+        <g transform="translate(-52, 68) rotate(155) scale(0.95)" style="color:#fff0b8">
+          <use href="#featherShape"/>
+        </g>
+        <g transform="translate(56, 70) rotate(-152) scale(0.95)" style="color:#dcffd6">
+          <use href="#featherShape"/>
+        </g>
+        <g transform="translate(0, -76) rotate(8) scale(1.05)" style="color:#e7d4ff">
+          <use href="#featherShape"/>
+        </g>
+      </g>
+
+      <!-- Big Plump Cloud Puffs -->
+      <g id="cloud-puffs">
+        <ellipse cx="0" cy="18" rx="158" ry="66" fill="url(#cloudBodyGrad)"/>
+        <circle cx="-112" cy="10" r="58" fill="url(#cloudBodyGrad)"/>
+        <circle cx="114" cy="12" r="56" fill="url(#cloudBodyGrad)"/>
+        <circle cx="-58" cy="-28" r="68" fill="#ffffff"/>
+        <circle cx="54" cy="-26" r="65" fill="#ffffff"/>
+        <circle cx="0" cy="-42" r="72" fill="#ffffff"/>
+        <ellipse cx="0" cy="36" rx="135" ry="38" fill="#e6f3ff" opacity="0.65"/>
+        <ellipse cx="0" cy="14" rx="140" ry="52" fill="#ffffff"/>
+      </g>
+
+      <!-- Gentle Happy Cloud Face (wordless visual cue) -->
+      <g id="cloud-face" transform="translate(0, 6)">
+        <ellipse cx="-52" cy="12" rx="14" ry="9" fill="#ffaec5" opacity="0.5"/>
+        <ellipse cx="52" cy="12" rx="14" ry="9" fill="#ffaec5" opacity="0.5"/>
+
+        <g id="cloud-eyes-calm">
+          <circle cx="-34" cy="-2" r="6.5" fill="#5e7894"/>
+          <circle cx="-36" cy="-4.5" r="2.3" fill="#ffffff"/>
+          <circle cx="34" cy="-2" r="6.5" fill="#5e7894"/>
+          <circle cx="32" cy="-4.5" r="2.3" fill="#ffffff"/>
+        </g>
+
+        <g id="cloud-eyes-shower" opacity="0">
+          <path d="M -43,0 Q -34,-11 -25,0" stroke="#5e7894" stroke-width="4.5" stroke-linecap="round" fill="none"/>
+          <path d="M 25,0 Q 34,-11 43,0" stroke="#5e7894" stroke-width="4.5" stroke-linecap="round" fill="none"/>
+        </g>
+
+        <path id="cloud-mouth" d="M -11,10 Q 0,20 11,10" stroke="#5e7894" stroke-width="4" stroke-linecap="round" fill="none"/>
+      </g>
+
+      <!-- Invisible Generous Touch Hitbox for 5-year-old Fingers -->
+      <ellipse cx="0" cy="5" rx="230" ry="140" fill="#ffffff" opacity="0.001"/>
+    </g>
+  </g>
+
+  <!-- Touch Feedback Sparkles Layer -->
+  <g id="touch-sparkles-layer" pointer-events="none"></g>
+</svg>
+
+<script>
+(() => {
+  'use strict';
+
+  const SVG_NS = 'http://www.w3.org/2000/svg';
+  const stage = document.getElementById('stage');
+
+  // =========================================================================
+  // WebAudio Synthesizer (100% Procedural Sound Effects, Zero External Files)
+  // =========================================================================
+  class SoundEngine {
+    constructor() {
+      this.ctx = null;
+      this.noiseBuffer = null;
+      this.unlocked = false;
+      this.lastRustleTime = 0;
+      this.lastGiggleTime = 0;
+    }
+
+    unlock() {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      if (!this.ctx) {
+        this.ctx = new AudioCtx();
+        this.createNoiseBuffer();
+      }
+      if (this.ctx.state === 'suspended') {
+        this.ctx.resume();
+      }
+      if (!this.unlocked && this.ctx.state === 'running') {
+        // Play silent tick to ensure iOS Safari audio pipeline wakes cleanly
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        g.gain.value = 0.0001;
+        osc.connect(g);
+        g.connect(this.ctx.destination);
+        osc.start();
+        osc.stop(this.ctx.currentTime + 0.02);
+        this.unlocked = true;
+      }
+    }
+
+    createNoiseBuffer() {
+      if (!this.ctx) return;
+      const sampleRate = this.ctx.sampleRate;
+      const length = sampleRate * 1.5;
+      const buffer = this.ctx.createBuffer(1, length, sampleRate);
+      const data = buffer.getChannelData(0);
+      let b0 = 0, b1 = 0, b2 = 0;
+      for (let i = 0; i < length; i++) {
+        const white = Math.random() * 2 - 1;
+        // Soft pink-ish filter for airy feather sound
+        b0 = 0.997 * b0 + white * 0.029;
+        b1 = 0.985 * b1 + white * 0.032;
+        b2 = 0.950 * b2 + white * 0.048;
+        data[i] = (b0 + b1 + b2 + white * 0.18) * 0.5;
+      }
+      this.noiseBuffer = buffer;
+    }
+
+    // Soft airy feather rustle ("サラサラ")
+    playFeatherRustle(intensity = 1) {
+      if (!this.ctx || this.ctx.state !== 'running' || !this.noiseBuffer) return;
+      const now = this.ctx.currentTime;
+      if (now - this.lastRustleTime < 0.065) return;
+      this.lastRustleTime = now;
+
+      const src = this.ctx.createBufferSource();
+      src.buffer = this.noiseBuffer;
+      const offset = Math.random() * 0.9;
+
+      const filter = this.ctx.createBiquadFilter();
+      filter.type = 'bandpass';
+      const baseFreq = 1900 + Math.random() * 1300;
+      filter.frequency.setValueAtTime(baseFreq, now);
+      filter.frequency.exponentialRampToValueAtTime(baseFreq * 0.72, now + 0.16);
+      filter.Q.value = 2.4;
+
+      const gain = this.ctx.createGain();
+      const peak = Math.min(0.14, 0.055 * intensity);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(peak, now + 0.03);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.17);
+
+      src.connect(filter);
+      filter.connect(gain);
+      gain.connect(this.ctx.destination);
+
+      src.start(now, offset, 0.2);
+
+      // Occasional delicate wind-chime sparkle mixed with feather rustle
+      if (Math.random() < 0.42) {
+        const notes = [1046.5, 1174.66, 1318.51, 1567.98, 1760.0];
+        const freq = notes[Math.floor(Math.random() * notes.length)];
+        const osc = this.ctx.createOscillator();
+        const og = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now);
+        og.gain.setValueAtTime(0.0001, now);
+        og.gain.linearRampToValueAtTime(0.018 * intensity, now + 0.012);
+        og.gain.exponentialRampToValueAtTime(0.0001, now + 0.22);
+        osc.connect(og);
+        og.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.24);
+      }
+    }
+
+    // Cute sheep tickled giggle ("くすくす・ウフフ・メェ〜♪")
+    playSheepGiggle(progress = 0) {
+      if (!this.ctx || this.ctx.state !== 'running') return;
+      const now = this.ctx.currentTime;
+      if (now - this.lastGiggleTime < 0.24) return;
+      this.lastGiggleTime = now;
+
+      const syllables = 2 + Math.floor(Math.random() * 2);
+      const basePitch = 460 + progress * 190 + Math.random() * 70;
+
+      for (let i = 0; i < syllables; i++) {
+        const t = now + i * 0.085;
+        const osc = this.ctx.createOscillator();
+        const vibrato = this.ctx.createOscillator();
+        const vibGain = this.ctx.createGain();
+        const formant = this.ctx.createBiquadFilter();
+        const gain = this.ctx.createGain();
+
+        osc.type = 'triangle';
+        const notePitch = basePitch * (1 + i * 0.09);
+        osc.frequency.setValueAtTime(notePitch * 0.9, t);
+        osc.frequency.exponentialRampToValueAtTime(notePitch * 1.18, t + 0.045);
+        osc.frequency.exponentialRampToValueAtTime(notePitch * 0.96, t + 0.08);
+
+        vibrato.frequency.value = 26;
+        vibGain.gain.value = 18;
+        vibrato.connect(vibGain);
+        vibGain.connect(osc.frequency);
+
+        formant.type = 'bandpass';
+        formant.frequency.setValueAtTime(1150 + i * 180, t);
+        formant.Q.value = 2.2;
+
+        gain.gain.setValueAtTime(0.0001, t);
+        gain.gain.linearRampToValueAtTime(0.085, t + 0.016);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.082);
+
+        osc.connect(formant);
+        formant.connect(gain);
+        gain.connect(this.ctx.destination);
+
+        osc.start(t);
+        vibrato.start(t);
+        osc.stop(t + 0.09);
+        vibrato.stop(t + 0.09);
+      }
+    }
+
+    // Anticipation shimmer right before the big wool burst
+    playClimaxSwirl() {
+      if (!this.ctx || this.ctx.state !== 'running') return;
+      const now = this.ctx.currentTime;
+      const scale = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5, 1174.66, 1318.51];
+      scale.forEach((freq, idx) => {
+        const t = now + idx * 0.075;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, t);
+        gain.gain.setValueAtTime(0.0001, t);
+        gain.gain.linearRampToValueAtTime(0.05, t + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.25);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(t);
+        osc.stop(t + 0.27);
+      });
+    }
+
+    // Fluffy bubble-pop sound when wool puffs burst ("ポンッ！")
+    playWoolPop(index = 0) {
+      if (!this.ctx || this.ctx.state !== 'running') return;
+      const now = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+
+      const startFreq = 260 + (index % 7) * 42 + Math.random() * 40;
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(startFreq, now);
+      osc.frequency.exponentialRampToValueAtTime(startFreq * 2.35, now + 0.038);
+      osc.frequency.exponentialRampToValueAtTime(startFreq * 0.7, now + 0.11);
+
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(0.14, now + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.12);
+
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.13);
+    }
+
+    // Sparkling chime when a flower blooms on the meadow ("キラリン♪")
+    playFlowerBloom() {
+      if (!this.ctx || this.ctx.state !== 'running') return;
+      const now = this.ctx.currentTime;
+      const pentatonic = [659.25, 783.99, 880.0, 1046.5, 1174.66, 1318.51, 1567.98];
+      const root = pentatonic[Math.floor(Math.random() * (pentatonic.length - 2))];
+      const pair = [root, root * 1.25];
+
+      pair.forEach((freq, idx) => {
+        const t = now + idx * 0.055;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, t);
+
+        gain.gain.setValueAtTime(0.0001, t);
+        gain.gain.linearRampToValueAtTime(0.055, t + 0.01);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.34);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(t);
+        osc.stop(t + 0.36);
+      });
+    }
+
+    // Soft munch sound when idle sheep nibbles clover
+    playGrassMunch() {
+      if (!this.ctx || this.ctx.state !== 'running' || !this.noiseBuffer) return;
+      const now = this.ctx.currentTime;
+      const src = this.ctx.createBufferSource();
+      src.buffer = this.noiseBuffer;
+
+      const filter = this.ctx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(950, now);
+
+      const gain = this.ctx.createGain();
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(0.04, now + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.08);
+
+      src.connect(filter);
+      filter.connect(gain);
+      gain.connect(this.ctx.destination);
+      src.start(now, Math.random() * 0.5, 0.09);
+    }
+  }
+
+  const sound = new SoundEngine();
+
+  // =========================================================================
+  // SVG Element Creation Helpers
+  // =========================================================================
+  function createSVG(tag, attrs = {}) {
+    const el = document.createElementNS(SVG_NS, tag);
+    for (const [k, v] of Object.entries(attrs)) {
+      el.setAttribute(k, v);
+    }
+    return el;
+  }
+
+  function clientToSVG(clientX, clientY) {
+    const ctm = stage.getScreenCTM();
+    if (ctm) {
+      const pt = stage.createSVGPoint();
+      pt.x = clientX;
+      pt.y = clientY;
+      const transformed = pt.matrixTransform(ctm.inverse());
+      return { x: transformed.x, y: transformed.y };
+    }
+    const rect = stage.getBoundingClientRect();
+    return {
+      x: ((clientX - rect.left) / rect.width) * 1366,
+      y: ((clientY - rect.top) / rect.height) * 1024
+    };
+  }
+
+  // =========================================================================
+  // Scene Initialization: Sun Petals, Background Clouds, Swaying Grass
+  // =========================================================================
+  const sunPetalsGroup = document.getElementById('sun-petals');
+  for (let i = 0; i < 12; i++) {
+    const angle = i * 30;
+    const petal = createSVG('ellipse', {
+      cx: '0',
+      cy: '-82',
+      rx: '11',
+      ry: '22',
+      fill: '#ffe97d',
+      transform: `rotate(${angle})`
+    });
+    sunPetalsGroup.appendChild(petal);
+  }
+
+  const bgCloudsGroup = document.getElementById('bg-clouds');
+  const bgClouds = [
+    { x: 180, y: 145, scale: 0.72, speed: 11, el: null },
+    { x: 540, y: 105, scale: 0.52, speed: 7.5, el: null },
+    { x: 990, y: 235, scale: 0.64, speed: 9.5, el: null },
+    { x: 1320, y: 165, scale: 0.58, speed: 8.2, el: null }
+  ];
+
+  bgClouds.forEach(c => {
+    const g = createSVG('g', { opacity: '0.68' });
+    g.appendChild(createSVG('ellipse', { cx: '0', cy: '10', rx: '95', ry: '34', fill: '#ffffff' }));
+    g.appendChild(createSVG('circle', { cx: '-42', cy: '-8', r: '38', fill: '#ffffff' }));
+    g.appendChild(createSVG('circle', { cx: '10', cy: '-18', r: '46', fill: '#ffffff' }));
+    g.appendChild(createSVG('circle', { cx: '54', cy: '-4', r: '34', fill: '#ffffff' }));
+    bgCloudsGroup.appendChild(g);
+    c.el = g;
+  });
+
+  const grassBackGroup = document.getElementById('grass-back');
+  const grassFrontGroup = document.getElementById('grass-front');
+  const grassTufts = [];
+
+  function buildGrassTufts() {
+    const configs = [
+      { count: 26, yMin: 695, yMax: 785, group: grassBackGroup, scaleMin: 0.65, scaleMax: 0.95, colorA: '#5bbd4a', colorB: '#73d45f' },
+      { count: 22, yMin: 865, yMax: 995, group: grassFrontGroup, scaleMin: 0.9, scaleMax: 1.3, colorA: '#439e34', colorB: '#5ec74b' }
+    ];
+
+    configs.forEach(cfg => {
+      for (let i = 0; i < cfg.count; i++) {
+        const x = 40 + (i / cfg.count) * 1300 + (Math.random() - 0.5) * 55;
+        const y = cfg.yMin + Math.random() * (cfg.yMax - cfg.yMin);
+        const scale = cfg.scaleMin + Math.random() * (cfg.scaleMax - cfg.scaleMin);
+        const outer = createSVG('g', { transform: `translate(${x.toFixed(1)}, ${y.toFixed(1)}) scale(${scale.toFixed(2)})` });
+        const inner = createSVG('g');
+
+        inner.appendChild(createSVG('path', {
+          d: 'M -4,0 Q -14,-18 -20,-30 Q -7,-16 0,0 Z',
+          fill: cfg.colorA
+        }));
+        inner.appendChild(createSVG('path', {
+          d: 'M -2,0 Q 1,-24 5,-36 Q 7,-18 4,0 Z',
+          fill: cfg.colorB
+        }));
+        inner.appendChild(createSVG('path', {
+          d: 'M 3,0 Q 15,-16 21,-27 Q 13,-11 7,0 Z',
+          fill: cfg.colorA
+        }));
+
+        outer.appendChild(inner);
+        cfg.group.appendChild(outer);
+        grassTufts.push({
+          inner,
+          phase: Math.random() * Math.PI * 2,
+          speed: 1.3 + Math.random() * 0.9,
+          amp: 4 + Math.random() * 5
+        });
+      }
+    });
+  }
+  buildGrassTufts();
+
+  // =========================================================================
+  // Sheep Wool Puffs & Cycle Color Palettes
+  // =========================================================================
+  const woolGroup = document.getElementById('sheep-wool-group');
+  const headWoolGroup = document.getElementById('head-wool-group');
+  const coreBody = document.getElementById('sheep-core-body');
+  const tailGroup = document.getElementById('sheep-tail');
+
+  // Each cycle starts with a distinct soft pastel base color!
+  const cycleBaseColors = [
+    { h: 44,  s: 55, l: 96 }, // Creamy Warm White
+    { h: 338, s: 86, l: 90 }, // Sakura Baby Pink
+    { h: 196, s: 88, l: 89 }, // Sky Pastel Blue
+    { h: 52,  s: 92, l: 88 }, // Lemon Custard Yellow
+    { h: 268, s: 82, l: 90 }, // Sweet Lavender
+    { h: 152, s: 76, l: 88 }, // Mint Sorbet Green
+    { h: 22,  s: 90, l: 89 }  // Peach Cream
+  ];
+
+  // 18 overlapping puffs forming a super lush, cloud-like wool coat
+  const puffLayout = [
+    // Outer silhouette ring
+    { x: -102, y: -52, r: 52, rainbowHue: 0 },
+    { x: -45,  y: -76, r: 58, rainbowHue: 22 },
+    { x: 22,   y: -80, r: 60, rainbowHue: 45 },
+    { x: 86,   y: -66, r: 55, rainbowHue: 70 },
+    { x: 134,  y: -26, r: 54, rainbowHue: 105 },
+    { x: 142,  y: 34,  r: 54, rainbowHue: 140 },
+    { x: 102,  y: 78,  r: 56, rainbowHue: 175 },
+    { x: 38,   y: 92,  r: 60, rainbowHue: 205 },
+    { x: -32,  y: 90,  r: 58, rainbowHue: 235 },
+    { x: -94,  y: 70,  r: 54, rainbowHue: 270 },
+    { x: -124, y: 16,  r: 52, rainbowHue: 305 },
+    // Inner plush volume puffs
+    { x: -66,  y: -16, r: 56, rainbowHue: 335 },
+    { x: -6,   y: -28, r: 62, rainbowHue: 35 },
+    { x: 58,   y: -22, r: 58, rainbowHue: 90 },
+    { x: 86,   y: 26,  r: 56, rainbowHue: 160 },
+    { x: 24,   y: 36,  r: 62, rainbowHue: 215 },
+    { x: -46,  y: 36,  r: 58, rainbowHue: 285 },
+    { x: 10,   y: 4,   r: 65, rainbowHue: 325 }
+  ];
+
+  const woolPuffs = puffLayout.map((cfg, idx) => {
+    const g = createSVG('g');
+    const mainCircle = createSVG('circle', {
+      cx: '0',
+      cy: '0',
+      r: cfg.r,
+      fill: '#fffdf7'
+    });
+    const highlight = createSVG('circle', {
+      cx: (-cfg.r * 0.22).toFixed(1),
+      cy: (-cfg.r * 0.25).toFixed(1),
+      r: (cfg.r * 0.45).toFixed(1),
+      fill: '#ffffff',
+      opacity: '0.35'
+    });
+    g.appendChild(mainCircle);
+    g.appendChild(highlight);
+    woolGroup.appendChild(g);
+
+    return {
+      idx,
+      baseX: cfg.x,
+      baseY: cfg.y,
+      r: cfg.r,
+      rainbowHue: cfg.rainbowHue,
+      el: g,
+      circle: mainCircle,
+      localCharge: 0,
+      bounce: 0,
+      bounceVel: 0,
+      popped: false,
+      currentColor: '#fffdf7'
+    };
+  });
+
+  // Cute fluffy tuft on top of sheep's head
+  const headTuftSpecs = [
+    { x: -24, y: -42, r: 21, hueOffset: 0 },
+    { x: 24,  y: -42, r: 21, hueOffset: 60 },
+    { x: -12, y: -54, r: 24, hueOffset: 140 },
+    { x: 14,  y: -53, r: 23, hueOffset: 220 },
+    { x: 0,   y: -46, r: 26, hueOffset: 300 }
+  ];
+
+  const headPuffs = headTuftSpecs.map(spec => {
+    const c = createSVG('circle', {
+      cx: spec.x,
+      cy: spec.y,
+      r: spec.r,
+      fill: '#fffdf7'
+    });
+    headWoolGroup.appendChild(c);
+    return { el: c, spec };
+  });
+
+  // =========================================================================
+  // Game State
+  // =========================================================================
+  const SHEEP_HOME_X = 683;
+  const SHEEP_HOME_Y = 695;
+  const MAX_FEATHER_HITS = 44;
+
+  const state = {
+    time: 0,
+    cycleIndex: 0,
+    woolHits: 0,
+    woolProgress: 0,      // 0.0 -> 1.0
+    displayProgress: 0,
+    phase: 'play',        // 'play' | 'climax_shake' | 'popping' | 'regrow'
+    phaseTimer: 0,
+    popCursor: 0,
+    popStepTimer: 0,
+
+    // Tickle & Idle States
+    tickleEnergy: 0,      // 0.0 -> 1.0 decays smoothly when not hit
+    lastTickleTime: -10,
+    blinkTimer: 2.4,
+    blinkDuration: 0,
+    earFlickTimer: 1.8,
+    earFlickSide: 0,
+    earFlickProg: 0,
+
+    // Grass eating idle behavior
+    eatState: 'none',     // 'none' | 'lowering' | 'chewing' | 'raising'
+    eatTimer: 5.5,
+    headPitch: 0,         // 0 = normal, 1 = lowered to clover
+    chewPhase: 0,
+    munchSoundStep: 0,
+
+    // Cloud interaction & physics
+    cloudX: 683,
+    cloudY: 205,
+    cloudTargetX: 683,
+    cloudTargetY: 205,
+    cloudVelX: 0,
+    cloudVelY: 0,
+    activePointers: new Map(),
+    cloudDraggingPointer: null,
+    dragOffsetX: 0,
+    dragOffsetY: 0,
+    isPressingCloud: false,
+    idleSpawnTimer: 0.35,
+    activeSpawnTimer: 0,
+    lastReleaseTime: -10
+  };
+
+  // =========================================================================
+  // Dynamic Entities: Feathers, Popping Puffs, Planted Flowers, Butterflies
+  // =========================================================================
+  const feathersLayer = document.getElementById('feathers-layer');
+  const popParticlesLayer = document.getElementById('pop-particles-layer');
+  const flowersBackGroup = document.getElementById('flowers-back');
+  const flowersFrontGroup = document.getElementById('flowers-front');
+  const butterfliesLayer = document.getElementById('butterflies-layer');
+  const touchSparklesLayer = document.getElementById('touch-sparkles-layer');
+
+  const feathers = [];
+  const flyingMorphs = [];
+  const sparkles = [];
+  const plantedFlowers = [];
+  const butterflies = [];
+
+  const featherPalette = [
+    '#ff9ebb', '#ffb88c', '#ffe37d', '#9ef0a8',
+    '#8ce4ff', '#b8b5ff', '#f7a8ff', '#ffffff'
+  ];
+
+  function spawnFeather(strongShower = false) {
+    const spread = strongShower ? 135 : 75;
+    const x = state.cloudX + (Math.random() - 0.5) * 2 * spread;
+    const y = state.cloudY + 36 + Math.random() * 24;
+    const color = featherPalette[Math.floor(Math.random() * featherPalette.length)];
+    const scale = (strongShower ? 0.92 : 0.84) + Math.random() * 0.42;
+
+    const g = createSVG('g', {
+      style: `color: ${color}`,
+      transform: `translate(${x.toFixed(1)}, ${y.toFixed(1)}) scale(${scale.toFixed(2)})`
+    });
+    const use = createSVG('use', { href: '#featherShape' });
+    g.appendChild(use);
+    feathersLayer.appendChild(g);
+
+    feathers.push({
+      x,
+      y,
+      vx: (Math.random() - 0.5) * 35,
+      vy: (strongShower ? 165 : 115) + Math.random() * 85,
+      swayAmp: 38 + Math.random() * 42,
+      swayFreq: 2.4 + Math.random() * 1.8,
+      swayPhase: Math.random() * Math.PI * 2,
+      scale,
+      color,
+      age: 0,
+      opacity: 1,
+      fading: false,
+      el: g
+    });
+
+    if (strongShower) {
+      sound.playFeatherRustle(1.0);
+    } else if (Math.random() < 0.45) {
+      sound.playFeatherRustle(0.5);
+    }
+  }
+
+  function spawnTouchSparkle(x, y, color = '#fffbe0', scale = 1) {
+    const el = createSVG('use', {
+      href: '#sparkleShape',
+      fill: color,
+      transform: `translate(${x.toFixed(1)}, ${y.toFixed(1)}) scale(0.1)`
+    });
+    touchSparklesLayer.appendChild(el);
+    sparkles.push({
+      x,
+      y,
+      vx: (Math.random() - 0.5) * 90,
+      vy: -30 - Math.random() * 70,
+      rot: Math.random() * 180,
+      scale,
+      age: 0,
+      life: 0.55 + Math.random() * 0.25,
+      el
+    });
+  }
+
+  // Create a charming multi-petal flower SVG in the garden
+  function createFlowerGraphic(petalColor, centerColor = '#ffe066', petalCount = 5) {
+    const g = createSVG('g');
+    // Stem & tiny leaves
+    g.appendChild(createSVG('path', {
+      d: 'M 0,0 Q 3,14 0,26',
+      stroke: '#4aa839',
+      'stroke-width': '4.2',
+      'stroke-linecap': 'round',
+      fill: 'none'
+    }));
+    g.appendChild(createSVG('ellipse', {
+      cx: '-6',
+      cy: '17',
+      rx: '6',
+      ry: '3.2',
+      fill: '#5ec94a',
+      transform: 'rotate(-25 -6 17)'
+    }));
+    g.appendChild(createSVG('ellipse', {
+      cx: '6',
+      cy: '19',
+      rx: '6',
+      ry: '3.2',
+      fill: '#5ec94a',
+      transform: 'rotate(25 6 19)'
+    }));
+
+    const head = createSVG('g');
+    for (let i = 0; i < petalCount; i++) {
+      const ang = (360 / petalCount) * i;
+      head.appendChild(createSVG('ellipse', {
+        cx: '0',
+        cy: '-10',
+        rx: '7.5',
+        ry: '10.5',
+        fill: petalColor,
+        transform: `rotate(${ang})`
+      }));
+    }
+    head.appendChild(createSVG('circle', { cx: '0', cy: '0', r: '6.8', fill: centerColor }));
+    head.appendChild(createSVG('circle', { cx: '-2', cy: '-2', r: '2', fill: '#fff8cc', opacity: '0.8' }));
+    g.appendChild(head);
+    return g;
+  }
+
+  function plantFlowerInGarden(x, y, color) {
+    const isFront = y > 815;
+    const container = isFront ? flowersFrontGroup : flowersBackGroup;
+    const targetScale = (isFront ? 1.05 : 0.78) + Math.random() * 0.32;
+
+    const outer = createSVG('g', {
+      transform: `translate(${x.toFixed(1)}, ${y.toFixed(1)}) scale(0.05)`
+    });
+    const swayWrap = createSVG('g');
+    const petals = 5 + (Math.random() < 0.4 ? 1 : 0);
+    swayWrap.appendChild(createFlowerGraphic(color, '#ffe05d', petals));
+    outer.appendChild(swayWrap);
+    container.appendChild(outer);
+
+    const flowerObj = {
+      x,
+      y,
+      outer,
+      swayWrap,
+      targetScale,
+      growProg: 0,
+      phase: Math.random() * Math.PI * 2,
+      speed: 1.5 + Math.random() * 1.1
+    };
+    plantedFlowers.push(flowerObj);
+
+    // Keep performance silky smooth even after dozens of rounds while keeping garden lush
+    if (plantedFlowers.length > 140) {
+      const oldest = plantedFlowers.shift();
+      if (oldest && oldest.outer.parentNode) {
+        oldest.outer.parentNode.removeChild(oldest.outer);
+      }
+    }
+
+    sound.playFlowerBloom();
+    spawnTouchSparkle(x, y - 8, '#fff7b2', 1.1);
+  }
+
+  // Create a cute fluttering butterfly
+  function spawnButterfly(x, y, color, isAmbient = false) {
+    const g = createSVG('g', {
+      transform: `translate(${x.toFixed(1)}, ${y.toFixed(1)})`
+    });
+    const wingWrap = createSVG('g');
+
+    // Left & Right Wings
+    const leftWing = createSVG('g');
+    leftWing.appendChild(createSVG('ellipse', {
+      cx: '-11', cy: '-6', rx: '12', ry: '9',
+      fill: color, transform: 'rotate(-22 -11 -6)'
+    }));
+    leftWing.appendChild(createSVG('ellipse', {
+      cx: '-9', cy: '7', rx: '9', ry: '7',
+      fill: color, opacity: '0.88', transform: 'rotate(20 -9 7)'
+    }));
+    leftWing.appendChild(createSVG('circle', {
+      cx: '-12', cy: '-6', r: '3.5', fill: '#ffffff', opacity: '0.55'
+    }));
+
+    const rightWing = createSVG('g');
+    rightWing.appendChild(createSVG('ellipse', {
+      cx: '11', cy: '-6', rx: '12', ry: '9',
+      fill: color, transform: 'rotate(22 11 -6)'
+    }));
+    rightWing.appendChild(createSVG('ellipse', {
+      cx: '9', cy: '7', rx: '9', ry: '7',
+      fill: color, opacity: '0.88', transform: 'rotate(-20 9 7)'
+    }));
+    rightWing.appendChild(createSVG('circle', {
+      cx: '12', cy: '-6', r: '3.5', fill: '#ffffff', opacity: '0.55'
+    }));
+
+    const body = createSVG('rect', {
+      x: '-2', y: '-10', width: '4', height: '20', rx: '2', fill: '#6e564b'
+    });
+
+    wingWrap.appendChild(leftWing);
+    wingWrap.appendChild(rightWing);
+    wingWrap.appendChild(body);
+    g.appendChild(wingWrap);
+    butterfliesLayer.appendChild(g);
+
+    butterflies.push({
+      x,
+      y,
+      vx: (Math.random() < 0.5 ? -1 : 1) * (45 + Math.random() * 55),
+      vy: -25 + (Math.random() - 0.5) * 40,
+      targetY: 220 + Math.random() * 520,
+      flapPhase: Math.random() * Math.PI * 2,
+      flapSpeed: 15 + Math.random() * 5,
+      wanderPhase: Math.random() * Math.PI * 2,
+      scale: 0.78 + Math.random() * 0.35,
+      age: 0,
+      permanent: isAmbient,
+      el: g,
+      leftWing,
+      rightWing
+    });
+
+    // Cap non-ambient butterfly count gracefully by letting oldest fly off-screen if > 18
+    if (butterflies.length > 18) {
+      for (let i = 0; i < butterflies.length; i++) {
+        if (!butterflies[i].permanent) {
+          butterflies[i].leaving = true;
+          break;
+        }
+      }
+    }
+  }
+
+  // Seed 3 initial garden flowers & 3 ambient butterflies so the garden feels alive immediately
+  plantFlowerInGarden(210, 790, '#ff9ebb');
+  plantFlowerInGarden(1120, 810, '#ffd966');
+  plantFlowerInGarden(1035, 910, '#b9a6ff');
+  spawnButterfly(280, 460, '#ffb3d1', true);
+  spawnButterfly(1080, 390, '#ffe484', true);
+  spawnButterfly(940, 560, '#a6e7ff', true);
+
+  // Launch a popped wool puff that morphs into a flower or butterfly!
+  function launchPoppedWoolMorph(puff) {
+    const startX = SHEEP_HOME_X + puff.baseX * 1.35;
+    const startY = SHEEP_HOME_Y + puff.baseY * 1.35;
+    const becomesButterfly = (puff.idx % 4 === 0);
+    const color = `hsl(${puff.rainbowHue}, 88%, 76%)`;
+
+    // Choose a lovely garden landing spot avoiding the center sheep hooves area
+    let destX, destY;
+    if (becomesButterfly) {
+      destX = 140 + Math.random() * 1086;
+      destY = 250 + Math.random() * 380;
+    } else {
+      // Distribute flowers nicely across left, right, back, and front meadow
+      const zone = Math.random();
+      if (zone < 0.36) {
+        destX = 75 + Math.random() * 360;
+        destY = 720 + Math.random() * 245;
+      } else if (zone < 0.72) {
+        destX = 925 + Math.random() * 365;
+        destY = 720 + Math.random() * 245;
+      } else {
+        destX = 360 + Math.random() * 645;
+        destY = Math.random() < 0.45
+          ? (705 + Math.random() * 60)
+          : (895 + Math.random() * 90);
+      }
+    }
+
+    const g = createSVG('g', {
+      transform: `translate(${startX.toFixed(1)}, ${startY.toFixed(1)})`
+    });
+    const puffBall = createSVG('circle', {
+      cx: '0',
+      cy: '0',
+      r: (puff.r * 0.85).toFixed(1),
+      fill: puff.currentColor
+    });
+    g.appendChild(puffBall);
+    popParticlesLayer.appendChild(g);
+
+    for (let s = 0; s < 2; s++) {
+      spawnTouchSparkle(startX, startY, color, 1.25);
+    }
+
+    flyingMorphs.push({
+      startX,
+      startY,
+      destX,
+      destY,
+      peakHeight: 130 + Math.random() * 120,
+      color,
+      becomesButterfly,
+      age: 0,
+      duration: 0.72 + Math.random() * 0.32,
+      el: g,
+      puffBall
+    });
+  }
+
+  // =========================================================================
+  // Color & Wool Appearance Updating
+  // =========================================================================
+  function hslString(h, s, l) {
+    return `hsl(${((h % 360) + 360) % 360}, ${s.toFixed(1)}%, ${l.toFixed(1)}%)`;
+  }
+
+  function lerpAngle(a, b, t) {
+    const diff = ((((b - a) % 360) + 540) % 360) - 180;
+    return a + diff * t;
+  }
+
+  function updateWoolVisuals(dt) {
+    const base = cycleBaseColors[state.cycleIndex % cycleBaseColors.length];
+    state.displayProgress += (state.woolProgress - state.displayProgress) * Math.min(1, dt * 8);
+    const prog = state.displayProgress;
+
+    const coreColor = hslString(base.h, base.s * 0.7, Math.min(98, base.l + 2));
+    coreBody.setAttribute('fill', coreColor);
+
+    // Tail color tints softly too
+    const tailHue = lerpAngle(base.h, (base.h + 120 + state.time * 25) % 360, prog * 0.7);
+    const tailCol = hslString(tailHue, base.s + (85 - base.s) * prog, base.l - prog * 10);
+    for (const child of tailGroup.children) {
+      child.setAttribute('fill', tailCol);
+    }
+
+    // Swell & rainbow-dye each body wool puff
+    const rainbowShift = state.time * 28;
+    woolPuffs.forEach(puff => {
+      if (puff.popped) {
+        puff.el.setAttribute('opacity', '0');
+        return;
+      }
+      puff.el.setAttribute('opacity', '1');
+
+      // Damped spring for individual puff hit bounce
+      const springForce = -180 * puff.bounce - 14 * puff.bounceVel;
+      puff.bounceVel += springForce * dt;
+      puff.bounce += puff.bounceVel * dt;
+
+      const chargeMix = Math.min(1, prog * 0.82 + puff.localCharge * 0.32);
+      const targetRainbowHue = (puff.rainbowHue + rainbowShift) % 360;
+      const h = lerpAngle(base.h, targetRainbowHue, chargeMix);
+      const s = base.s + (92 - base.s) * chargeMix;
+      const l = base.l - chargeMix * 13;
+
+      const col = hslString(h, s, l);
+      puff.currentColor = col;
+      puff.circle.setAttribute('fill', col);
+
+      // Swell from compact fluffy (0.84) to giant cotton-candy sheep (1.58)!
+      let swellScale = 0.84 + prog * 0.72 + puff.localCharge * 0.1 + puff.bounce;
+      if (state.phase === 'regrow') {
+        const regrowEase = Math.min(1, state.phaseTimer / 0.55);
+        const backOut = 1 + 1.8 * Math.pow(regrowEase - 1, 3) + 0.8 * Math.pow(regrowEase - 1, 2);
+        swellScale = 0.84 * Math.max(0.05, backOut);
+      }
+
+      const expandOut = 1 + prog * 0.30;
+      const px = puff.baseX * expandOut;
+      const py = puff.baseY * expandOut;
+      puff.el.setAttribute(
+        'transform',
+        `translate(${px.toFixed(1)}, ${py.toFixed(1)}) scale(${Math.max(0.1, swellScale).toFixed(3)})`
+      );
+    });
+
+    // Head crown wool puffs
+    headPuffs.forEach(({ el, spec }) => {
+      const targetH = (spec.hueOffset + rainbowShift) % 360;
+      const h = lerpAngle(base.h, targetH, prog * 0.85);
+      const s = base.s + (90 - base.s) * prog * 0.85;
+      const l = base.l - prog * 11;
+      el.setAttribute('fill', hslString(h, s, l));
+      el.setAttribute('r', (spec.r * (0.92 + prog * 0.28)).toFixed(1));
+    });
+
+    // Shadow grows as sheep wool expands
+    const shadow = document.getElementById('sheep-shadow');
+    shadow.setAttribute('rx', (195 + prog * 75).toFixed(1));
+    shadow.setAttribute('ry', (42 + prog * 14).toFixed(1));
+  }
+
+  // =========================================================================
+  // Feather Hits & Climax Sequence
+  // =========================================================================
+  function triggerFeatherTickle(hitX, hitY, featherColor) {
+    if (state.phase !== 'play') return;
+
+    // Wake sheep immediately if nibbling grass
+    if (state.eatState !== 'none') {
+      state.eatState = 'raising';
+    }
+
+    state.tickleEnergy = Math.min(1, state.tickleEnergy + 0.34);
+    state.lastTickleTime = state.time;
+
+    // Find closest wool puffs to bounce & charge locally
+    const localX = hitX - SHEEP_HOME_X;
+    const localY = hitY - SHEEP_HOME_Y;
+    let bestPuff = woolPuffs[0];
+    let bestDist = Infinity;
+
+    for (const puff of woolPuffs) {
+      const dx = puff.baseX - localX;
+      const dy = puff.baseY - localY;
+      const d = dx * dx + dy * dy;
+      if (d < bestDist) {
+        bestDist = d;
+        bestPuff = puff;
+      }
+    }
+
+    bestPuff.localCharge = Math.min(1, bestPuff.localCharge + 0.38);
+    bestPuff.bounceVel = 2.4;
+
+    // Also softly bounce neighboring puffs
+    for (const puff of woolPuffs) {
+      if (puff !== bestPuff) {
+        const dx = puff.baseX - bestPuff.baseX;
+        const dy = puff.baseY - bestPuff.baseY;
+        if (dx * dx + dy * dy < 8500) {
+          puff.localCharge = Math.min(1, puff.localCharge + 0.14);
+          puff.bounceVel += 0.9;
+        }
+      }
+    }
+
+    state.woolHits = Math.min(MAX_FEATHER_HITS, state.woolHits + 1);
+    state.woolProgress = state.woolHits / MAX_FEATHER_HITS;
+
+    spawnTouchSparkle(hitX, hitY, featherColor, 0.85);
+    sound.playSheepGiggle(state.woolProgress);
+
+    // Check if wool reached maximum fluffiness!
+    if (state.woolHits >= MAX_FEATHER_HITS) {
+      state.phase = 'climax_shake';
+      state.phaseTimer = 0;
+      state.tickleEnergy = 1.0;
+      sound.playClimaxSwirl();
+    }
+  }
+
+  function updatePhaseSequence(dt) {
+    if (state.phase === 'climax_shake') {
+      state.phaseTimer += dt;
+      state.tickleEnergy = 1.0;
+      if (Math.random() < 0.45) {
+        const angle = Math.random() * Math.PI * 2;
+        const dist = 120 + Math.random() * 90;
+        spawnTouchSparkle(
+          SHEEP_HOME_X + Math.cos(angle) * dist,
+          SHEEP_HOME_Y + Math.sin(angle) * dist * 0.75,
+          featherPalette[Math.floor(Math.random() * featherPalette.length)],
+          1.3
+        );
+      }
+      if (state.phaseTimer >= 0.82) {
+        state.phase = 'popping';
+        state.phaseTimer = 0;
+        state.popCursor = 0;
+        state.popStepTimer = 0;
+      }
+    } else if (state.phase === 'popping') {
+      state.phaseTimer += dt;
+      state.popStepTimer += dt;
+      state.tickleEnergy = 0.9;
+
+      // Pop 1-2 puffs every 0.055s for a super satisfying rapid "ポンポンポン！" burst
+      while (state.popStepTimer >= 0.055 && state.popCursor < woolPuffs.length) {
+        state.popStepTimer -= 0.055;
+        const puff = woolPuffs[state.popCursor];
+        puff.popped = true;
+        sound.playWoolPop(state.popCursor);
+        launchPoppedWoolMorph(puff);
+        state.popCursor++;
+      }
+
+      if (state.popCursor >= woolPuffs.length && state.phaseTimer >= 1.25) {
+        // Advance to next starting pastel color and regrow baby wool!
+        state.cycleIndex = (state.cycleIndex + 1) % cycleBaseColors.length;
+        state.woolHits = 0;
+        state.woolProgress = 0;
+        state.displayProgress = 0;
+        woolPuffs.forEach(p => {
+          p.popped = false;
+          p.localCharge = 0;
+          p.bounce = -0.25;
+          p.bounceVel = 2.2;
+        });
+        state.phase = 'regrow';
+        state.phaseTimer = 0;
+      }
+    } else if (state.phase === 'regrow') {
+      state.phaseTimer += dt;
+      if (state.phaseTimer >= 0.58) {
+        state.phase = 'play';
+        state.phaseTimer = 0;
+      }
+    }
+  }
+
+  // =========================================================================
+  // Pointer / Touch Controls (Multi-Touch Safe for 5-Year-Old Hands)
+  // =========================================================================
+  const cloudEl = document.getElementById('feather-cloud');
+  const cloudSquishWrap = document.getElementById('cloud-squish-wrap');
+  const cloudHalo = document.getElementById('cloud-halo');
+  const cloudEyesCalm = document.getElementById('cloud-eyes-calm');
+  const cloudEyesShower = document.getElementById('cloud-eyes-shower');
+  const cloudGroundShadow = document.getElementById('cloud-ground-shadow');
+
+  function isPointNearCloud(pt) {
+    const dx = pt.x - state.cloudX;
+    const dy = pt.y - state.cloudY;
+    return (dx * dx) / (255 * 255) + (dy * dy) / (165 * 165) <= 1.0;
+  }
+
+  function isPointNearSheep(pt) {
+    const dx = pt.x - SHEEP_HOME_X;
+    const dy = pt.y - SHEEP_HOME_Y;
+    return (dx * dx) / (250 * 250) + (dy * dy) / (190 * 190) <= 1.0;
+  }
+
+  stage.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    sound.unlock();
+    try {
+      stage.setPointerCapture(e.pointerId);
+    } catch (_) {}
+
+    const pt = clientToSVG(e.clientX, e.clientY);
+    const onCloud = isPointNearCloud(pt);
+
+    state.activePointers.set(e.pointerId, { x: pt.x, y: pt.y, onCloud });
+
+    if (onCloud) {
+      state.isPressingCloud = true;
+      if (state.cloudDraggingPointer === null) {
+        state.cloudDraggingPointer = e.pointerId;
+        state.dragOffsetX = state.cloudX - pt.x;
+        state.dragOffsetY = state.cloudY - pt.y;
+      }
+      spawnFeather(true);
+      spawnFeather(true);
+      spawnTouchSparkle(pt.x, pt.y, '#ffffff', 1.1);
+    } else if (isPointNearSheep(pt)) {
+      // Directly petting/poking the sheep also makes it giggle & wiggle!
+      state.tickleEnergy = Math.min(1, state.tickleEnergy + 0.45);
+      state.lastTickleTime = state.time;
+      if (state.eatState !== 'none') state.eatState = 'raising';
+      sound.playSheepGiggle(state.woolProgress);
+      spawnTouchSparkle(pt.x, pt.y, '#ffe680', 1.15);
+      woolPuffs.forEach(p => {
+        p.bounceVel += (Math.random() * 1.6);
+      });
+    } else if (pt.y < 430) {
+      // Forgiving touch: tapping high in the sky calls the cloud gently over toward her finger!
+      state.isPressingCloud = true;
+      state.cloudDraggingPointer = e.pointerId;
+      state.dragOffsetX = 0;
+      state.dragOffsetY = 0;
+      state.cloudTargetX = Math.max(180, Math.min(1186, pt.x));
+      state.cloudTargetY = Math.max(125, Math.min(410, pt.y));
+      spawnFeather(true);
+    }
+  }, { passive: false });
+
+  stage.addEventListener('pointermove', (e) => {
+    e.preventDefault();
+    if (!state.activePointers.has(e.pointerId)) return;
+    const pt = clientToSVG(e.clientX, e.clientY);
+    const info = state.activePointers.get(e.pointerId);
+    info.x = pt.x;
+    info.y = pt.y;
+
+    // If finger slides onto the cloud mid-touch, activate cloud immediately
+    if (!info.onCloud && isPointNearCloud(pt)) {
+      info.onCloud = true;
+      state.isPressingCloud = true;
+      if (state.cloudDraggingPointer === null) {
+        state.cloudDraggingPointer = e.pointerId;
+        state.dragOffsetX = state.cloudX - pt.x;
+        state.dragOffsetY = state.cloudY - pt.y;
+      }
+    }
+
+    if (state.cloudDraggingPointer === e.pointerId) {
+      state.cloudTargetX = Math.max(170, Math.min(1196, pt.x + state.dragOffsetX));
+      state.cloudTargetY = Math.max(120, Math.min(420, pt.y + state.dragOffsetY));
+    }
+  }, { passive: false });
+
+  function handlePointerRelease(e) {
+    state.activePointers.delete(e.pointerId);
+    if (state.cloudDraggingPointer === e.pointerId) {
+      state.cloudDraggingPointer = null;
+      // Hand off to another active finger on the cloud if using two hands
+      for (const [pid, pinfo] of state.activePointers.entries()) {
+        if (pinfo.onCloud) {
+          state.cloudDraggingPointer = pid;
+          state.dragOffsetX = state.cloudX - pinfo.x;
+          state.dragOffsetY = state.cloudY - pinfo.y;
+          break;
+        }
+      }
+    }
+
+    let anyCloudPress = false;
+    for (const pinfo of state.activePointers.values()) {
+      if (pinfo.onCloud) {
+        anyCloudPress = true;
+        break;
+      }
+    }
+    if (state.isPressingCloud && !anyCloudPress) {
+      state.lastReleaseTime = state.time;
+    }
+    state.isPressingCloud = anyCloudPress;
+  }
+
+  stage.addEventListener('pointerup', handlePointerRelease, { passive: false });
+  stage.addEventListener('pointercancel', handlePointerRelease, { passive: false });
+
+  // Prevent iOS Safari pinch/double-tap zoom gestures
+  document.addEventListener('gesturestart', e => e.preventDefault(), { passive: false });
+  document.addEventListener('gesturechange', e => e.preventDefault(), { passive: false });
+  document.addEventListener('contextmenu', e => e.preventDefault());
+
+  // =========================================================================
+  // Sheep Life & Animation (Breathing, Blinking, Ears, Tail, Grass Nibbling, Shivering)
+  // =========================================================================
+  const sheepBreathWrap = document.getElementById('sheep-breath-wrap');
+  const sheepShakeWrap = document.getElementById('sheep-shake-wrap');
+  const sheepHeadPivot = document.getElementById('sheep-head-pivot');
+  const eyeLeftWrap = document.getElementById('eye-left-wrap');
+  const eyeRightWrap = document.getElementById('eye-right-wrap');
+  const eyesNormal = document.getElementById('eyes-normal');
+  const eyesHappy = document.getElementById('eyes-happy');
+  const mouthCalm = document.getElementById('mouth-calm');
+  const mouthLaugh = document.getElementById('mouth-laugh');
+  const mouthChew = document.getElementById('mouth-chew');
+  const mouthGrassProp = document.getElementById('mouth-grass-prop');
+  const earLeft = document.getElementById('ear-left');
+  const earRight = document.getElementById('ear-right');
+  const cheekLeft = document.getElementById('cheek-left');
+  const cheekRight = document.getElementById('cheek-right');
+  const legFL = document.getElementById('leg-front-left');
+  const legFR = document.getElementById('leg-front-right');
+  const legBL = document.getElementById('leg-back-left');
+  const legBR = document.getElementById('leg-back-right');
+
+  function updateSheepAnimation(dt) {
+    // Decay tickle energy smoothly when feathers aren't hitting
+    if (state.phase === 'play') {
+      state.tickleEnergy = Math.max(0, state.tickleEnergy - dt * 0.72);
+    }
+    const tickle = state.tickleEnergy;
+
+    // 1. Breathing motion
+    const breathRate = 2.1 + tickle * 3.5;
+    const breathX = 1 + Math.sin(state.time * breathRate) * 0.018;
+    const breathY = 1 - Math.sin(state.time * breathRate) * 0.022;
+    sheepBreathWrap.setAttribute(
+      'transform',
+      `translate(0, ${((1 - breathY) * 75).toFixed(2)}) scale(${breathX.toFixed(4)}, ${breathY.toFixed(4)})`
+    );
+
+    // 2. Tickled Body Shiver ("体をブルブル震わせ" & Climax Big Shake)
+    let shakeX = 0;
+    let shakeY = 0;
+    let shakeRot = 0;
+    if (state.phase === 'climax_shake') {
+      const amp = 11 + state.phaseTimer * 9;
+      shakeX = Math.sin(state.time * 58) * amp;
+      shakeY = Math.cos(state.time * 47) * (amp * 0.45) - Math.sin(state.phaseTimer * Math.PI) * 14;
+      shakeRot = Math.sin(state.time * 52) * 4.8;
+    } else if (tickle > 0.04) {
+      const amp = tickle * 8.5;
+      shakeX = Math.sin(state.time * 46) * amp;
+      shakeY = -Math.abs(Math.sin(state.time * 18)) * tickle * 7;
+      shakeRot = Math.sin(state.time * 40) * tickle * 3.2;
+    }
+    sheepShakeWrap.setAttribute(
+      'transform',
+      `translate(${shakeX.toFixed(2)}, ${shakeY.toFixed(2)}) rotate(${shakeRot.toFixed(2)})`
+    );
+
+    // Little happy tippy-tap hooves when tickled
+    const tap = tickle > 0.15 ? Math.sin(state.time * 24) * tickle * 8 : 0;
+    legFL.setAttribute('transform', `translate(-108, ${(92 - Math.max(0, tap)).toFixed(1)})`);
+    legFR.setAttribute('transform', `translate(48, ${(92 - Math.max(0, -tap)).toFixed(1)})`);
+    legBL.setAttribute('transform', `translate(-82, ${(85 - Math.max(0, -tap * 0.7)).toFixed(1)})`);
+    legBR.setAttribute('transform', `translate(78, ${(85 - Math.max(0, tap * 0.7)).toFixed(1)})`);
+
+    // 3. Tail Wagging
+    const tailSpeed = 3.2 + tickle * 18;
+    const tailAmp = 7 + tickle * 18;
+    const tailAngle = Math.sin(state.time * tailSpeed) * tailAmp;
+    tailGroup.setAttribute('transform', `translate(162, 8) rotate(${tailAngle.toFixed(1)})`);
+
+    // 4. Ear Flicks & Tickle Wiggles
+    state.earFlickTimer -= dt;
+    if (state.earFlickTimer <= 0) {
+      state.earFlickTimer = 2.0 + Math.random() * 3.2;
+      state.earFlickSide = Math.random() < 0.35 ? 2 : (Math.random() < 0.5 ? 0 : 1);
+      state.earFlickProg = 1.0;
+    }
+    if (state.earFlickProg > 0) {
+      state.earFlickProg = Math.max(0, state.earFlickProg - dt * 4.5);
+    }
+    const flickWave = Math.sin(state.earFlickProg * Math.PI * 3) * state.earFlickProg * 18;
+    const tickleEar = Math.sin(state.time * 34) * tickle * 18;
+    const leftEarRot = -18 - (state.earFlickSide !== 1 ? flickWave : 0) + tickleEar;
+    const rightEarRot = 16 + (state.earFlickSide !== 0 ? flickWave : 0) - tickleEar;
+    earLeft.setAttribute('transform', `translate(-48, -28) rotate(${leftEarRot.toFixed(1)})`);
+    earRight.setAttribute('transform', `translate(44, -32) rotate(${rightEarRot.toFixed(1)})`);
+
+    // 5. Blinking
+    state.blinkTimer -= dt;
+    if (state.blinkTimer <= 0) {
+      state.blinkDuration = 0.16;
+      state.blinkTimer = 2.6 + Math.random() * 3.2;
+    }
+    let eyeScaleY = 1;
+    if (state.blinkDuration > 0) {
+      state.blinkDuration -= dt;
+      eyeScaleY = 0.1;
+    }
+    eyeLeftWrap.setAttribute('transform', `translate(-24, 2) scale(1, ${eyeScaleY})`);
+    eyeRightWrap.setAttribute('transform', `translate(24, 2) scale(1, ${eyeScaleY})`);
+
+    // 6. Occasional Idle Grass-Eating Gesture ("時々草を食べる仕草")
+    const idleTime = state.time - state.lastTickleTime;
+    if (state.phase === 'play' && tickle < 0.08 && !state.isPressingCloud && idleTime > 3.2) {
+      if (state.eatState === 'none') {
+        state.eatTimer -= dt;
+        if (state.eatTimer <= 0) {
+          state.eatState = 'lowering';
+        }
+      }
+    } else if (state.eatState !== 'none' && state.eatState !== 'raising') {
+      state.eatState = 'raising';
+    }
+
+    if (state.eatState === 'lowering') {
+      state.headPitch = Math.min(1, state.headPitch + dt * 1.8);
+      if (state.headPitch >= 1) {
+        state.eatState = 'chewing';
+        state.chewPhase = 0;
+        state.munchSoundStep = 0;
+      }
+    } else if (state.eatState === 'chewing') {
+      state.chewPhase += dt * 7.5;
+      const step = Math.floor(state.chewPhase / Math.PI);
+      if (step > state.munchSoundStep && step <= 5) {
+        state.munchSoundStep = step;
+        sound.playGrassMunch();
+      }
+      if (state.chewPhase >= Math.PI * 5.5) {
+        state.eatState = 'raising';
+      }
+    } else if (state.eatState === 'raising') {
+      state.headPitch = Math.max(0, state.headPitch - dt * 2.5);
+      if (state.headPitch <= 0) {
+        state.eatState = 'none';
+        state.eatTimer = 6.5 + Math.random() * 5.5;
+      }
+    }
+
+    // Apply Head Position & Tilt (lowering down toward clover at x=455, y=845)
+    const eatEase = state.headPitch * state.headPitch * (3 - 2 * state.headPitch);
+    const chewNod = state.eatState === 'chewing' ? Math.sin(state.chewPhase * 2) * 3.5 : 0;
+    const tickleHeadTilt = Math.sin(state.time * 26) * tickle * 9;
+    const headDx = -142 - eatEase * 24;
+    const headDy = -18 + eatEase * 108 + chewNod * 0.6;
+    const headRot = -eatEase * 32 + chewNod + tickleHeadTilt;
+    sheepHeadPivot.setAttribute(
+      'transform',
+      `translate(${headDx.toFixed(1)}, ${headDy.toFixed(1)}) rotate(${headRot.toFixed(1)})`
+    );
+
+    // 7. Facial Expressions (Calm vs Munching vs Tickled Laughing)
+    const isLaughing = tickle > 0.22 || state.phase === 'climax_shake' || state.phase === 'popping';
+    const isChewing = !isLaughing && (state.eatState === 'chewing' || state.headPitch > 0.65);
+
+    eyesNormal.setAttribute('opacity', isLaughing ? '0' : '1');
+    eyesHappy.setAttribute('opacity', isLaughing ? '1' : '0');
+
+    mouthCalm.setAttribute('opacity', (!isLaughing && !isChewing) ? '1' : '0');
+    mouthLaugh.setAttribute('opacity', isLaughing ? '1' : '0');
+    mouthChew.setAttribute('opacity', isChewing ? '1' : '0');
+    mouthGrassProp.setAttribute('opacity', isChewing ? '1' : '0');
+
+    if (isChewing) {
+      const chewRy = 3.5 + Math.abs(Math.sin(state.chewPhase)) * 4.5;
+      mouthChew.setAttribute('ry', chewRy.toFixed(1));
+    }
+
+    const cheekScale = 1 + tickle * 0.38;
+    cheekLeft.setAttribute('transform', `translate(-38, 24) scale(${cheekScale.toFixed(2)}) translate(38, -24)`);
+    cheekRight.setAttribute('transform', `translate(38, 24) scale(${cheekScale.toFixed(2)}) translate(-38, -24)`);
+  }
+
+  // =========================================================================
+  // Cloud Movement & Feather Spawning Loop
+  // =========================================================================
+  function updateCloudAndFeathers(dt) {
+    // When idle (no touch for >3.5s), gently drift back over the sheep and bob smoothly
+    if (!state.isPressingCloud && state.cloudDraggingPointer === null) {
+      const sinceRelease = state.time - state.lastReleaseTime;
+      if (sinceRelease > 2.2) {
+        const homeDriftX = SHEEP_HOME_X + Math.sin(state.time * 0.45) * 68;
+        const homeDriftY = 200 + Math.cos(state.time * 0.7) * 14;
+        state.cloudTargetX += (homeDriftX - state.cloudTargetX) * Math.min(1, dt * 0.9);
+        state.cloudTargetY += (homeDriftY - state.cloudTargetY) * Math.min(1, dt * 0.9);
+      } else {
+        state.cloudTargetY = Math.max(120, Math.min(410, state.cloudTargetY + Math.sin(state.time * 2) * 0.25));
+      }
+    }
+
+    // Smooth spring follow toward target
+    const followSpeed = state.cloudDraggingPointer !== null ? 18 : 6;
+    state.cloudX += (state.cloudTargetX - state.cloudX) * Math.min(1, dt * followSpeed);
+    state.cloudY += (state.cloudTargetY - state.cloudY) * Math.min(1, dt * followSpeed);
+
+    const tilt = Math.max(-10, Math.min(10, (state.cloudTargetX - state.cloudX) * 0.12));
+    cloudEl.setAttribute(
+      'transform',
+      `translate(${state.cloudX.toFixed(1)}, ${state.cloudY.toFixed(1)}) rotate(${tilt.toFixed(2)})`
+    );
+
+    // Cloud ground shadow tracks cloud X
+    cloudGroundShadow.setAttribute('cx', state.cloudX.toFixed(1));
+
+    // Squish & pulsing invitation halo
+    if (state.isPressingCloud) {
+      const pulse = 1 + Math.sin(state.time * 16) * 0.035;
+      cloudSquishWrap.setAttribute('transform', `scale(${(1.06 * pulse).toFixed(3)}, ${(0.93 / pulse).toFixed(3)})`);
+      cloudEyesCalm.setAttribute('opacity', '0');
+      cloudEyesShower.setAttribute('opacity', '1');
+      cloudHalo.setAttribute('opacity', '0.95');
+      cloudHalo.setAttribute('rx', (245 + Math.sin(state.time * 12) * 12).toFixed(1));
+
+      // Strong shower of feathers while pressed/dragged!
+      state.activeSpawnTimer -= dt;
+      if (state.activeSpawnTimer <= 0) {
+        state.activeSpawnTimer = 0.075;
+        spawnFeather(true);
+      }
+    } else {
+      const idleBob = 1 + Math.sin(state.time * 2.6) * 0.025;
+      cloudSquishWrap.setAttribute('transform', `scale(${idleBob.toFixed(3)}, ${(2 - idleBob).toFixed(3)})`);
+      cloudEyesCalm.setAttribute('opacity', '1');
+      cloudEyesShower.setAttribute('opacity', '0');
+
+      const haloPulse = 0.55 + Math.sin(state.time * 3.0) * 0.25;
+      cloudHalo.setAttribute('opacity', haloPulse.toFixed(2));
+      cloudHalo.setAttribute('rx', (220 + Math.sin(state.time * 3.0) * 16).toFixed(1));
+
+      // Right from launch, cloud drops gentle occasional feathers ("開始直後からパラパラ落として目立ち")
+      state.idleSpawnTimer -= dt;
+      if (state.idleSpawnTimer <= 0) {
+        state.idleSpawnTimer = 0.95 + Math.random() * 0.55;
+        spawnFeather(false);
+      }
+    }
+
+    // Update falling feathers
+    const hitRx = 185 + state.displayProgress * 65;
+    const hitRy = 135 + state.displayProgress * 52;
+
+    for (let i = feathers.length - 1; i >= 0; i--) {
+      const f = feathers[i];
+      f.age += dt;
+
+      const swayVel = Math.cos(f.age * f.swayFreq + f.swayPhase) * f.swayAmp;
+      f.x += (f.vx + swayVel) * dt;
+      f.y += f.vy * dt;
+
+      const rotDeg = Math.sin(f.age * f.swayFreq + f.swayPhase) * 34;
+
+      if (!f.fading) {
+        // Check collision with sheep's fluffy wool coat
+        const dx = f.x - (SHEEP_HOME_X + 6);
+        const dy = f.y - (SHEEP_HOME_Y + 4);
+        const normDist = (dx * dx) / (hitRx * hitRx) + (dy * dy) / (hitRy * hitRy);
+
+        if (normDist <= 1.0 && state.phase === 'play') {
+          triggerFeatherTickle(f.x, f.y, f.color);
+          f.fading = true;
+          f.vy = -35;
+          f.vx = dx * 0.6;
+        } else if (f.y > 885 + (Math.sin(f.swayPhase) * 35)) {
+          f.fading = true;
+          f.vy = 15;
+        }
+      } else {
+        f.opacity -= dt * 3.2;
+      }
+
+      if (f.opacity <= 0 || f.y > 1060) {
+        if (f.el.parentNode) f.el.parentNode.removeChild(f.el);
+        feathers.splice(i, 1);
+      } else {
+        f.el.setAttribute('opacity', f.opacity.toFixed(2));
+        f.el.setAttribute(
+          'transform',
+          `translate(${f.x.toFixed(1)}, ${f.y.toFixed(1)}) rotate(${rotDeg.toFixed(1)}) scale(${f.scale.toFixed(2)})`
+        );
+      }
+    }
+  }
+
+  // =========================================================================
+  // Ambient World & Popped Morph Particles Loop
+  // =========================================================================
+  function updateAmbientAndParticles(dt) {
+    // 1. Sun slow rotation & gentle glow
+    sunPetalsGroup.setAttribute('transform', `rotate(${(state.time * 8) % 360})`);
+    const sunOuter = document.getElementById('sun-rays-outer');
+    sunOuter.setAttribute('r', (145 + Math.sin(state.time * 1.8) * 10).toFixed(1));
+
+    // 2. Background clouds drifting perpetually
+    bgClouds.forEach(c => {
+      c.x += c.speed * dt;
+      if (c.x > 1520) c.x = -160;
+      c.el.setAttribute('transform', `translate(${c.x.toFixed(1)}, ${c.y}) scale(${c.scale})`);
+    });
+
+    // 3. Meadow grass swaying continuously
+    grassTufts.forEach(t => {
+      const sway = Math.sin(state.time * t.speed + t.phase) * t.amp;
+      t.inner.setAttribute('transform', `skewX(${sway.toFixed(2)})`);
+    });
+
+    // 4. Planted garden flowers blooming & swaying
+    plantedFlowers.forEach(fl => {
+      if (fl.growProg < 1) {
+        fl.growProg = Math.min(1, fl.growProg + dt * 2.8);
+        const p = fl.growProg;
+        const elastic = p === 1 ? 1 : 1 - Math.pow(2, -8 * p) * Math.cos(p * Math.PI * 2.5);
+        const s = Math.max(0.05, fl.targetScale * elastic);
+        fl.outer.setAttribute('transform', `translate(${fl.x.toFixed(1)}, ${fl.y.toFixed(1)}) scale(${s.toFixed(3)})`);
+      }
+      const sway = Math.sin(state.time * fl.speed + fl.phase) * 5.5;
+      fl.swayWrap.setAttribute('transform', `rotate(${sway.toFixed(2)} 0 24)`);
+    });
+
+    // 5. Popped wool puffs flying & morphing into flowers and butterflies
+    for (let i = flyingMorphs.length - 1; i >= 0; i--) {
+      const m = flyingMorphs[i];
+      m.age += dt;
+      const t = Math.min(1, m.age / m.duration);
+      const ease = 1 - Math.pow(1 - t, 2);
+
+      const x = m.startX + (m.destX - m.startX) * ease;
+      const arc = Math.sin(t * Math.PI) * m.peakHeight;
+      const y = m.startY + (m.destY - m.startY) * ease - arc;
+      const shrink = 1 - t * 0.45;
+
+      m.el.setAttribute('transform', `translate(${x.toFixed(1)}, ${y.toFixed(1)}) scale(${shrink.toFixed(2)})`);
+
+      if (t >= 1) {
+        if (m.el.parentNode) m.el.parentNode.removeChild(m.el);
+        flyingMorphs.splice(i, 1);
+
+        if (m.becomesButterfly) {
+          spawnButterfly(m.destX, m.destY, m.color, false);
+          sound.playFlowerBloom();
+        } else {
+          plantFlowerInGarden(m.destX, m.destY, m.color);
+        }
+      }
+    }
+
+    // 6. Butterflies fluttering around the garden forever
+    for (let i = butterflies.length - 1; i >= 0; i--) {
+      const b = butterflies[i];
+      b.age += dt;
+
+      const wanderY = Math.sin(state.time * 1.8 + b.wanderPhase) * 45;
+      b.vy += ((b.targetY + wanderY - b.y) * 0.7 - b.vy * 1.4) * dt;
+      b.x += b.vx * dt;
+      b.y += b.vy * dt;
+
+      if (!b.leaving) {
+        if (b.x < 70) b.vx = Math.abs(b.vx);
+        if (b.x > 1296) b.vx = -Math.abs(b.vx);
+        if (Math.random() < dt * 0.35) {
+          b.targetY = 180 + Math.random() * 520;
+        }
+      } else if (b.x < -90 || b.x > 1460) {
+        if (b.el.parentNode) b.el.parentNode.removeChild(b.el);
+        butterflies.splice(i, 1);
+        continue;
+      }
+
+      const flap = 0.25 + Math.abs(Math.sin(state.time * b.flapSpeed + b.flapPhase)) * 0.85;
+      b.leftWing.setAttribute('transform', `scale(${flap.toFixed(2)}, 1)`);
+      b.rightWing.setAttribute('transform', `scale(${flap.toFixed(2)}, 1)`);
+
+      const tilt = Math.max(-22, Math.min(22, b.vx * 0.22));
+      b.el.setAttribute(
+        'transform',
+        `translate(${b.x.toFixed(1)}, ${b.y.toFixed(1)}) rotate(${tilt.toFixed(1)}) scale(${b.scale.toFixed(2)})`
+      );
+    }
+
+    // 7. Sparkle particles
+    for (let i = sparkles.length - 1; i >= 0; i--) {
+      const sp = sparkles[i];
+      sp.age += dt;
+      const t = sp.age / sp.life;
+      if (t >= 1) {
+        if (sp.el.parentNode) sp.el.parentNode.removeChild(sp.el);
+        sparkles.splice(i, 1);
+        continue;
+      }
+      sp.x += sp.vx * dt;
+      sp.y += sp.vy * dt;
+      const sc = Math.sin(t * Math.PI) * sp.scale;
+      sp.el.setAttribute('opacity', (1 - t * 0.7).toFixed(2));
+      sp.el.setAttribute(
+        'transform',
+        `translate(${sp.x.toFixed(1)}, ${sp.y.toFixed(1)}) rotate(${(sp.rot + t * 90).toFixed(1)}) scale(${sc.toFixed(2)})`
+      );
+    }
+  }
+
+  // =========================================================================
+  // Kickoff & Main 60/120fps Animation Loop
+  // =========================================================================
+  // Drop two immediate welcome feathers at start so the child sees the cloud works right away
+  spawnFeather(false);
+  setTimeout(() => spawnFeather(false), 320);
+
+  let lastTimestamp = performance.now();
+
+  function tick(now) {
+    const dt = Math.min(0.05, Math.max(0.001, (now - lastTimestamp) / 1000));
+    lastTimestamp = now;
+    state.time += dt;
+
+    updatePhaseSequence(dt);
+    updateCloudAndFeathers(dt);
+    updateWoolVisuals(dt);
+    updateSheepAnimation(dt);
+    updateAmbientAndParticles(dt);
+
+    requestAnimationFrame(tick);
+  }
+
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>
