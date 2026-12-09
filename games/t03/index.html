@@ -1,0 +1,2027 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>&#8203;</title>
+<style>
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #8fd8ff;
+    touch-action: none;
+    overscroll-behavior: none;
+    cursor: grab;
+  }
+
+  body.dragging {
+    cursor: grabbing;
+  }
+
+  #stage {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
+    display: block;
+    touch-action: none;
+  }
+
+  @keyframes flowerSway {
+    0%, 100% {
+      transform: rotate(-4deg);
+    }
+    50% {
+      transform: rotate(5deg);
+    }
+  }
+
+  @keyframes flowerGust {
+    0% {
+      transform: rotate(0deg) scaleY(1);
+    }
+    25% {
+      transform: rotate(-36deg) scaleY(0.92);
+    }
+    55% {
+      transform: rotate(16deg) scaleY(1.03);
+    }
+    80% {
+      transform: rotate(-10deg) scaleY(0.98);
+    }
+    100% {
+      transform: rotate(-4deg) scaleY(1);
+    }
+  }
+
+  @keyframes grassSway {
+    0%, 100% {
+      transform: skewX(-5deg);
+    }
+    50% {
+      transform: skewX(6deg);
+    }
+  }
+
+  @keyframes sunPulse {
+    0%, 100% {
+      transform: scale(1);
+      opacity: 0.45;
+    }
+    50% {
+      transform: scale(1.1);
+      opacity: 0.68;
+    }
+  }
+
+  @keyframes haloRipple {
+    0% {
+      transform: scale(0.75);
+      opacity: 0.85;
+    }
+    70% {
+      transform: scale(1.45);
+      opacity: 0.15;
+    }
+    100% {
+      transform: scale(1.65);
+      opacity: 0;
+    }
+  }
+
+  .meadow-tuft {
+    transform-box: fill-box;
+    transform-origin: 50% 100%;
+    animation: grassSway 3.6s ease-in-out infinite;
+  }
+
+  .bloom-sway {
+    animation: flowerSway var(--sway-dur, 3.4s) ease-in-out var(--sway-delay, 0s) infinite;
+  }
+
+  body.wind-gust .bloom-sway {
+    animation: flowerGust 1.35s cubic-bezier(0.22, 0.8, 0.28, 1) forwards;
+  }
+
+  body.wind-gust .meadow-tuft {
+    animation: flowerGust 1.2s cubic-bezier(0.22, 0.8, 0.28, 1) forwards;
+  }
+
+  #sun-glow {
+    transform-origin: 170px 145px;
+    animation: sunPulse 5s ease-in-out infinite;
+  }
+
+  .leaf-halo-ring {
+    transform-origin: 0px 0px;
+    animation: haloRipple 2.1s ease-out infinite;
+  }
+
+  .leaf-halo-ring.delay {
+    animation-delay: 1.05s;
+  }
+</style>
+</head>
+<body>
+<svg id="stage" viewBox="0 0 1366 1024" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#7bd0ff"/>
+      <stop offset="55%" stop-color="#bceaff"/>
+      <stop offset="100%" stop-color="#eaf9e5"/>
+    </linearGradient>
+
+    <radialGradient id="sunCoreGrad" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#fffef2"/>
+      <stop offset="55%" stop-color="#ffe885"/>
+      <stop offset="100%" stop-color="#ffd25a" stop-opacity="0"/>
+    </radialGradient>
+
+    <linearGradient id="farHillGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#a5e384"/>
+      <stop offset="100%" stop-color="#7ec861"/>
+    </linearGradient>
+
+    <linearGradient id="midHillGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#8fda68"/>
+      <stop offset="100%" stop-color="#65b849"/>
+    </linearGradient>
+
+    <linearGradient id="nearMeadowGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#7fd257"/>
+      <stop offset="48%" stop-color="#62ba42"/>
+      <stop offset="100%" stop-color="#4ca135"/>
+    </linearGradient>
+
+    <linearGradient id="dragonSkinGrad" x1="0.2" y1="0" x2="0.8" y2="1">
+      <stop offset="0%" stop-color="#7ee2b8"/>
+      <stop offset="55%" stop-color="#53c89b"/>
+      <stop offset="100%" stop-color="#3aa981"/>
+    </linearGradient>
+
+    <linearGradient id="dragonSkinDarkGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#58c79b"/>
+      <stop offset="100%" stop-color="#319672"/>
+    </linearGradient>
+
+    <linearGradient id="dragonBellyGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fff7d6"/>
+      <stop offset="65%" stop-color="#ffe7a8"/>
+      <stop offset="100%" stop-color="#f7d388"/>
+    </linearGradient>
+
+    <linearGradient id="wingMembraneGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ffb8c6"/>
+      <stop offset="100%" stop-color="#ff8fab"/>
+    </linearGradient>
+
+    <linearGradient id="hornGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fff4c7"/>
+      <stop offset="100%" stop-color="#f5c469"/>
+    </linearGradient>
+
+    <radialGradient id="cheekGrad" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#ff7a9e" stop-opacity="0.78"/>
+      <stop offset="70%" stop-color="#ff8fab" stop-opacity="0.32"/>
+      <stop offset="100%" stop-color="#ff8fab" stop-opacity="0"/>
+    </radialGradient>
+
+    <radialGradient id="bubbleGrad" cx="35%" cy="30%" r="68%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.9"/>
+      <stop offset="28%" stop-color="#aeeeff" stop-opacity="0.38"/>
+      <stop offset="58%" stop-color="#ffaef4" stop-opacity="0.36"/>
+      <stop offset="82%" stop-color="#ffe98a" stop-opacity="0.48"/>
+      <stop offset="100%" stop-color="#7affd8" stop-opacity="0.72"/>
+    </radialGradient>
+
+    <linearGradient id="leafToolGrad" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0%" stop-color="#4ab536"/>
+      <stop offset="45%" stop-color="#8be653"/>
+      <stop offset="100%" stop-color="#d8ff7a"/>
+    </linearGradient>
+
+    <radialGradient id="shadowGrad" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#2c6e22" stop-opacity="0.42"/>
+      <stop offset="70%" stop-color="#37822b" stop-opacity="0.2"/>
+      <stop offset="100%" stop-color="#37822b" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <!-- Sky & Sun -->
+  <rect width="1366" height="1024" fill="url(#skyGrad)"/>
+
+  <g id="sun-group">
+    <circle id="sun-glow" cx="170" cy="145" r="155" fill="url(#sunCoreGrad)"/>
+    <circle cx="170" cy="145" r="68" fill="#fff7bf" opacity="0.95"/>
+    <circle cx="170" cy="145" r="52" fill="#fffef0"/>
+  </g>
+
+  <!-- Distant Decorative Rainbow Arc -->
+  <path d="M -60 560 A 560 520 0 0 1 920 520" fill="none" stroke="#ff9ebb" stroke-width="14" opacity="0.16"/>
+  <path d="M -46 560 A 546 506 0 0 1 906 520" fill="none" stroke="#ffe48f" stroke-width="14" opacity="0.16"/>
+  <path d="M -32 560 A 532 492 0 0 1 892 520" fill="none" stroke="#9bf5b4" stroke-width="14" opacity="0.16"/>
+  <path d="M -18 560 A 518 478 0 0 1 878 520" fill="none" stroke="#96dcff" stroke-width="14" opacity="0.16"/>
+
+  <!-- Drifting Clouds Layer -->
+  <g id="clouds-layer"></g>
+
+  <!-- Rolling Meadow Hills -->
+  <path d="M -40 610 Q 260 470 590 565 T 1410 535 L 1410 1040 L -40 1040 Z" fill="url(#farHillGrad)"/>
+  <path d="M -40 650 Q 380 555 760 620 T 1410 600 L 1410 1040 L -40 1040 Z" fill="url(#midHillGrad)"/>
+  <path d="M -40 705 Q 320 640 710 685 T 1410 685 L 1410 1040 L -40 1040 Z" fill="url(#nearMeadowGrad)"/>
+
+  <!-- Soft sunlit meadow patches -->
+  <ellipse cx="330" cy="805" rx="260" ry="62" fill="#99e66c" opacity="0.32"/>
+  <ellipse cx="950" cy="795" rx="340" ry="74" fill="#92e264" opacity="0.25"/>
+
+  <!-- Background Grass Tufts & Starting Dandelion Puffballs -->
+  <g id="bg-grass-layer"></g>
+
+  <!-- Persistent Meadow Flowers Behind Dragon (y < 765) -->
+  <g id="flowers-back-layer"></g>
+
+  <!-- Dragon Ground Shadow -->
+  <ellipse id="dragon-shadow" cx="935" cy="790" rx="295" ry="54" fill="url(#shadowGrad)"/>
+
+  <!-- Dragon Character -->
+  <g id="dragon-root">
+    <!-- Tail (sways gently from base) -->
+    <g id="dragon-tail" transform="translate(1135, 725)">
+      <path id="tail-path" d="M -15 -18 C 65 -10, 125 -78, 165 -45 C 198 -18, 165 36, 110 38 C 58 40, 15 26, -20 22 Z" fill="url(#dragonSkinDarkGrad)"/>
+      <path d="M -12 8 C 40 18, 95 24, 136 8 C 102 32, 48 34, -16 22 Z" fill="url(#dragonBellyGrad)" opacity="0.85"/>
+      <!-- Tail back ridges -->
+      <circle cx="38" cy="-21" r="10" fill="#ff9ebb"/>
+      <circle cx="78" cy="-37" r="9" fill="#ffd97d"/>
+      <circle cx="116" cy="-48" r="8" fill="#ff9ebb"/>
+      <!-- Cute heart-leaf tail tip -->
+      <g transform="translate(172, -32) rotate(18)">
+        <path d="M 0 0 C 12 -22, 38 -16, 36 4 C 34 22, 10 26, -4 12 C 10 26, -16 32, -24 16 C -32 2, -12 -14, 0 0 Z" fill="#ff8fab"/>
+        <circle cx="6" cy="4" r="5" fill="#ffe5ec" opacity="0.7"/>
+      </g>
+    </g>
+
+    <!-- Back Wing -->
+    <g id="dragon-wing-back" transform="translate(888, 520)">
+      <path d="M 0 25 C -18 -55, 42 -112, 95 -96 C 106 -55, 86 -20, 104 4 C 75 2, 54 14, 42 32 C 26 20, 12 22, 0 25 Z" fill="#3da882"/>
+      <path d="M 8 22 C -4 -42, 42 -90, 84 -80 C 90 -48, 76 -20, 90 0 C 66 0, 48 10, 38 25 Z" fill="url(#wingMembraneGrad)" opacity="0.9"/>
+    </g>
+
+    <!-- Far Hind Foot -->
+    <g id="dragon-back-foot" transform="translate(795, 762)">
+      <ellipse cx="0" cy="0" rx="46" ry="26" fill="#389e79"/>
+      <circle cx="-36" cy="6" r="9" fill="#fff4cf"/>
+      <circle cx="-22" cy="13" r="9" fill="#fff4cf"/>
+      <circle cx="-6" cy="16" r="8" fill="#fff4cf"/>
+    </g>
+
+    <!-- Main Inflatable Torso & Belly -->
+    <g id="dragon-torso-pivot" transform="translate(945, 665)">
+      <g id="dragon-torso">
+        <!-- Plump Round Body -->
+        <path d="M -185 -15
+                 C -195 -125, -85 -195, 35 -185
+                 C 155 -175, 232 -88, 222 25
+                 C 214 105, 138 132, 10 132
+                 C -118 132, -176 85, -185 -15 Z"
+              fill="url(#dragonSkinGrad)"/>
+
+        <!-- Cute Dorsal Spines along Back -->
+        <ellipse cx="-25" cy="-186" rx="18" ry="12" transform="rotate(-8 -25 -186)" fill="#ffd97d"/>
+        <ellipse cx="26" cy="-187" rx="20" ry="13" transform="rotate(4 26 -187)" fill="#ff9ebb"/>
+        <ellipse cx="78" cy="-176" rx="19" ry="12" transform="rotate(16 78 -176)" fill="#ffd97d"/>
+        <ellipse cx="126" cy="-152" rx="17" ry="11" transform="rotate(28 126 -152)" fill="#ff9ebb"/>
+        <ellipse cx="166" cy="-116" rx="15" ry="10" transform="rotate(42 166 -116)" fill="#ffd97d"/>
+
+        <!-- Soft Cream Belly Patch -->
+        <path d="M -166 10
+                 C -162 -74, -68 -108, 26 -95
+                 C 115 -82, 168 -15, 156 62
+                 C 146 116, 76 128, -8 128
+                 C -104 128, -170 86, -166 10 Z"
+              fill="url(#dragonBellyGrad)"/>
+
+        <!-- Gentle Belly Rib Striping -->
+        <path d="M -132 -10 Q -25 -32 95 -8" fill="none" stroke="#f0c26e" stroke-width="5" stroke-linecap="round" opacity="0.45"/>
+        <path d="M -146 32 Q -20 12 120 35" fill="none" stroke="#f0c26e" stroke-width="5.5" stroke-linecap="round" opacity="0.45"/>
+        <path d="M -138 74 Q -18 58 118 76" fill="none" stroke="#f0c26e" stroke-width="5.5" stroke-linecap="round" opacity="0.45"/>
+
+        <!-- Decorative Pastel Spots on Hip -->
+        <circle cx="145" cy="-35" r="16" fill="#99f0cc" opacity="0.65"/>
+        <circle cx="178" cy="-4" r="11" fill="#99f0cc" opacity="0.65"/>
+        <circle cx="158" cy="24" r="9" fill="#99f0cc" opacity="0.55"/>
+      </g>
+    </g>
+
+    <!-- Near Hind Leg -->
+    <g id="dragon-hind-leg" transform="translate(1072, 745)">
+      <ellipse cx="0" cy="0" rx="68" ry="44" transform="rotate(-8)" fill="url(#dragonSkinDarkGrad)"/>
+      <ellipse cx="-32" cy="24" rx="48" ry="24" fill="url(#dragonSkinGrad)"/>
+      <circle cx="-72" cy="26" r="10" fill="#fff4cf"/>
+      <circle cx="-56" cy="34" r="10" fill="#fff4cf"/>
+      <circle cx="-38" cy="37" r="9" fill="#fff4cf"/>
+    </g>
+
+    <!-- Tucked Front Paws -->
+    <g id="dragon-front-paw" transform="translate(835, 764)">
+      <ellipse cx="0" cy="0" rx="52" ry="27" transform="rotate(6)" fill="url(#dragonSkinGrad)"/>
+      <circle cx="-44" cy="4" r="10" fill="#fff4cf"/>
+      <circle cx="-28" cy="13" r="10" fill="#fff4cf"/>
+      <circle cx="-10" cy="16" r="9" fill="#fff4cf"/>
+    </g>
+
+    <!-- Front Wing -->
+    <g id="dragon-wing-front" transform="translate(952, 540)">
+      <path d="M -8 24 C -22 -68, 52 -132, 118 -110 C 128 -62, 104 -22, 124 8 C 88 4, 62 18, 46 38 C 28 24, 8 22, -8 24 Z" fill="#46ba90"/>
+      <path d="M 4 20 C -6 -48, 52 -104, 104 -90 C 110 -52, 92 -18, 108 4 C 78 2, 56 14, 42 30 Z" fill="url(#wingMembraneGrad)"/>
+      <circle cx="4" cy="20" r="9" fill="#ffd97d"/>
+    </g>
+
+    <!-- Neck & Expressive Head -->
+    <g id="dragon-head-pivot" transform="translate(790, 588)">
+      <g id="dragon-head">
+        <!-- Back Horn & Ear Fin -->
+        <path d="M -18 -108 C -26 -152, 2 -172, 16 -156 C 24 -146, 16 -112, 8 -98 Z" fill="url(#hornGrad)"/>
+        <path d="M 38 -88 C 72 -122, 108 -104, 98 -72 C 90 -48, 56 -54, 38 -66 Z" fill="#ff9ebb"/>
+
+        <!-- Main Head Skull & Cheek -->
+        <path d="M 45 -58
+                 C 58 18, 26 84, -46 90
+                 C -98 94, -142 84, -182 72
+                 C -224 58, -242 18, -228 -18
+                 C -216 -52, -172 -58, -135 -58
+                 C -105 -104, -42 -126, 12 -102
+                 C 36 -92, 42 -76, 45 -58 Z"
+              fill="url(#dragonSkinGrad)"/>
+
+        <!-- Under-chin Cream Accent -->
+        <path d="M -212 44 C -172 86, -86 96, -24 82 C -58 64, -148 56, -212 44 Z" fill="url(#dragonBellyGrad)"/>
+
+        <!-- Front Horn & Floppy Fin-Ear -->
+        <path d="M 10 -102 C 8 -154, 42 -174, 54 -152 C 62 -138, 44 -98, 32 -84 Z" fill="url(#hornGrad)"/>
+        <path d="M 14 -124 Q 32 -128 43 -116" fill="none" stroke="#e9aa49" stroke-width="3.5" stroke-linecap="round" opacity="0.6"/>
+        <g id="dragon-ear-fin" transform="translate(46, -68)">
+          <path d="M 0 0 C 42 -34, 88 -12, 74 22 C 62 48, 20 34, -2 14 Z" fill="#72e0b6"/>
+          <path d="M 8 4 C 38 -18, 68 -4, 58 18 C 50 34, 20 24, 6 12 Z" fill="#ffb3c6"/>
+        </g>
+
+        <!-- Mouth Group (Closed Sleep Smile vs Inhale O vs Big Happy Sneeze Mouth) -->
+        <g id="mouth-group">
+          <!-- Default Gentle Smile -->
+          <path id="mouth-sleep" d="M -216 32 Q -172 52 -130 36" fill="none" stroke="#246e53" stroke-width="5.5" stroke-linecap="round"/>
+          <!-- Cute tiny rounded baby fang -->
+          <path id="mouth-tooth" d="M -186 41 L -179 53 L -171 43 Z" fill="#fffdf5"/>
+
+          <!-- Stage 2 Inhale Puffed O-Mouth -->
+          <ellipse id="mouth-inhale" cx="-186" cy="40" rx="14" ry="18" fill="#d95b7a" stroke="#246e53" stroke-width="4.5" opacity="0"/>
+
+          <!-- Stage 3 Big Joyful Sneeze Mouth -->
+          <g id="mouth-sneeze" opacity="0">
+            <path d="M -220 22 C -185 16, -138 22, -118 32 C -122 78, -184 92, -216 58 Z" fill="#c94a6a" stroke="#246e53" stroke-width="5"/>
+            <path d="M -198 66 C -182 50, -148 52, -134 68 C -152 82, -184 80, -198 66 Z" fill="#ff9ebb"/>
+            <path d="M -196 23 L -188 36 L -179 23 Z" fill="#fffdf5"/>
+          </g>
+        </g>
+
+        <!-- Snout & Twitching Nose Group -->
+        <g id="dragon-snout-pivot" transform="translate(-175, -10)">
+          <g id="dragon-snout">
+            <!-- Rounded Snout Bump -->
+            <ellipse cx="-18" cy="-4" rx="54" ry="38" fill="url(#dragonSkinGrad)"/>
+            <!-- Soft Highlight on Nose Bridge -->
+            <ellipse cx="-26" cy="-22" rx="28" ry="11" transform="rotate(-10 -26 -22)" fill="#b4f7da" opacity="0.55"/>
+
+            <!-- Far Nostril -->
+            <g transform="translate(-48, -16)">
+              <circle cx="0" cy="0" r="11" fill="#63d6ab"/>
+              <ellipse id="nostril-far" cx="-2" cy="1" rx="5.5" ry="7" transform="rotate(-12)" fill="#236b51"/>
+            </g>
+
+            <!-- Near Nostril -->
+            <g transform="translate(-16, -10)">
+              <circle cx="0" cy="0" r="14" fill="#68dab0"/>
+              <ellipse id="nostril-near" cx="-2" cy="1" rx="7" ry="9" transform="rotate(-10)" fill="#236b51"/>
+            </g>
+          </g>
+        </g>
+
+        <!-- Puffed Inhale Cheek Overlay -->
+        <circle id="inhale-cheek-puff" cx="-132" cy="24" r="38" fill="#73dfb6" opacity="0"/>
+
+        <!-- Rosy Blush Cheek -->
+        <ellipse id="dragon-blush" cx="-98" cy="24" rx="34" ry="22" fill="url(#cheekGrad)"/>
+
+        <!-- Expressive Eyes & Eyebrow -->
+        <g id="dragon-eye-group" transform="translate(-72, -32)">
+          <!-- Eyebrow -->
+          <path id="dragon-brow" d="M -26 -34 Q 0 -46 24 -30" fill="none" stroke="#257357" stroke-width="5.5" stroke-linecap="round"/>
+
+          <!-- Sleeping Curved Eyelid -->
+          <g id="eye-sleeping">
+            <path d="M -26 2 Q -2 22 24 2" fill="none" stroke="#21664d" stroke-width="6" stroke-linecap="round"/>
+            <path d="M -24 5 L -33 13" stroke="#21664d" stroke-width="4.5" stroke-linecap="round"/>
+            <path d="M -6 14 L -9 24" stroke="#21664d" stroke-width="4.5" stroke-linecap="round"/>
+            <path d="M 14 11 L 20 20" stroke="#21664d" stroke-width="4.5" stroke-linecap="round"/>
+          </g>
+
+          <!-- Tightly Squeezed Ticklish / Sneeze Eye ( > < style cute arc ) -->
+          <g id="eye-squeeze" opacity="0">
+            <path d="M -24 -10 L 8 2 L -24 14" fill="none" stroke="#21664d" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M 4 2 L 22 -6" stroke="#21664d" stroke-width="5" stroke-linecap="round"/>
+            <path d="M 4 2 L 22 11" stroke="#21664d" stroke-width="5" stroke-linecap="round"/>
+          </g>
+
+          <!-- Open Warm Friendly Eye (for drowsy blinks & surprised pre-sneeze gasp) -->
+          <g id="eye-open" opacity="0">
+            <ellipse cx="0" cy="0" rx="23" ry="26" fill="#fffef9" stroke="#21664d" stroke-width="4.5"/>
+            <ellipse cx="-4" cy="2" rx="15" ry="18" fill="#4b3222"/>
+            <ellipse cx="-4" cy="4" rx="10" ry="12" fill="#29180e"/>
+            <circle cx="-9" cy="-6" r="6" fill="#ffffff"/>
+            <circle cx="4" cy="8" r="3" fill="#ffffff" opacity="0.85"/>
+            <!-- Eyelid blink cover -->
+            <path id="eye-blink-lid" d="M -25 -28 L 25 -28 L 25 -24 Q 0 -22 -25 -24 Z" fill="#63d2a7"/>
+          </g>
+        </g>
+      </g>
+    </g>
+  </g>
+
+  <!-- Sleepy Smoke Rings & Inhale Air Streams -->
+  <g id="smoke-rings-layer"></g>
+  <g id="inhale-streams-layer"></g>
+
+  <!-- Persistent Meadow Flowers In Front Of Dragon (y >= 765) -->
+  <g id="flowers-front-layer"></g>
+
+  <!-- Foreground Grass Tufts -->
+  <g id="fg-grass-layer"></g>
+
+  <!-- Flying Dandelion Seeds, Petals, Tickle Sparkles & Rainbow Bubbles -->
+  <g id="seeds-layer"></g>
+  <g id="petals-layer"></g>
+  <g id="sparkles-layer"></g>
+  <g id="bubbles-layer"></g>
+
+  <!-- Fluttering Butterflies -->
+  <g id="butterflies-layer"></g>
+
+  <!-- Interactive Feather-Grass Leaf Tool -->
+  <g id="leaf-tool-layer">
+    <!-- Inviting Visual Ripple Halo (shown when leaf rests near dragon's nose) -->
+    <g id="leaf-invite-halo" transform="translate(530, 595)">
+      <circle class="leaf-halo-ring" cx="0" cy="0" r="44" fill="none" stroke="#fffbe0" stroke-width="4"/>
+      <circle class="leaf-halo-ring delay" cx="0" cy="0" r="44" fill="none" stroke="#ffffff" stroke-width="3"/>
+    </g>
+
+    <!-- Draggable Foxtail / Soft Grass Leaf -->
+    <g id="leaf-tool" transform="translate(530, 595)">
+      <g id="leaf-visual">
+        <!-- Soft drop shadow -->
+        <ellipse cx="-16" cy="54" rx="48" ry="14" fill="#245e1b" opacity="0.18"/>
+        <!-- Flexible Stem -->
+        <path d="M -78 72 Q -38 38 -6 4" fill="none" stroke="#48a832" stroke-width="8" stroke-linecap="round"/>
+        <path d="M -78 72 Q -38 38 -6 4" fill="none" stroke="#89e65a" stroke-width="3.5" stroke-linecap="round"/>
+
+        <!-- Side Sprout Blades -->
+        <path d="M -46 44 C -62 18, -42 -8, -18 0 C -26 16, -34 32, -46 44 Z" fill="#6ad649"/>
+        <path d="M -32 32 C -8 44, 18 32, 22 10 C 4 12, -16 20, -32 32 Z" fill="#5ec93e"/>
+
+        <!-- Fluffy Plume / Soft Tickle Tip (Tip is near (36, -38) in local coords) -->
+        <path d="M -14 10
+                 C -28 -26, 2 -64, 44 -52
+                 C 52 -14, 24 18, -14 10 Z"
+              fill="url(#leafToolGrad)" stroke="#3d9e29" stroke-width="2.5"/>
+
+        <!-- Soft Feather Notches & Vein -->
+        <path d="M -8 4 Q 16 -20 38 -46" fill="none" stroke="#f2ffc4" stroke-width="3.5" stroke-linecap="round"/>
+        <path d="M 4 -8 L 16 -22 M 14 -18 L 26 -32 M -2 -2 L 10 -12" stroke="#f2ffc4" stroke-width="2.5" stroke-linecap="round" opacity="0.8"/>
+
+        <!-- Sparkling Dewdrop on Leaf -->
+        <circle cx="10" cy="-24" r="5.5" fill="#e8fbff" opacity="0.9"/>
+        <circle cx="8.5" cy="-25.5" r="2" fill="#ffffff"/>
+      </g>
+    </g>
+  </g>
+</svg>
+
+<script>
+(() => {
+  const SVG_NS = 'http://www.w3.org/2000/svg';
+
+  const stage = document.getElementById('stage');
+  const cloudsLayer = document.getElementById('clouds-layer');
+  const bgGrassLayer = document.getElementById('bg-grass-layer');
+  const fgGrassLayer = document.getElementById('fg-grass-layer');
+  const flowersBackLayer = document.getElementById('flowers-back-layer');
+  const flowersFrontLayer = document.getElementById('flowers-front-layer');
+  const smokeRingsLayer = document.getElementById('smoke-rings-layer');
+  const inhaleStreamsLayer = document.getElementById('inhale-streams-layer');
+  const seedsLayer = document.getElementById('seeds-layer');
+  const petalsLayer = document.getElementById('petals-layer');
+  const sparklesLayer = document.getElementById('sparkles-layer');
+  const bubblesLayer = document.getElementById('bubbles-layer');
+  const butterfliesLayer = document.getElementById('butterflies-layer');
+
+  const dragonShadow = document.getElementById('dragon-shadow');
+  const dragonTail = document.getElementById('dragon-tail');
+  const dragonWingBack = document.getElementById('dragon-wing-back');
+  const dragonWingFront = document.getElementById('dragon-wing-front');
+  const dragonTorso = document.getElementById('dragon-torso');
+  const dragonHead = document.getElementById('dragon-head');
+  const dragonEarFin = document.getElementById('dragon-ear-fin');
+  const dragonSnout = document.getElementById('dragon-snout');
+  const nostrilNear = document.getElementById('nostril-near');
+  const nostrilFar = document.getElementById('nostril-far');
+  const inhaleCheekPuff = document.getElementById('inhale-cheek-puff');
+  const dragonBlush = document.getElementById('dragon-blush');
+  const dragonBrow = document.getElementById('dragon-brow');
+
+  const mouthSleep = document.getElementById('mouth-sleep');
+  const mouthTooth = document.getElementById('mouth-tooth');
+  const mouthInhale = document.getElementById('mouth-inhale');
+  const mouthSneeze = document.getElementById('mouth-sneeze');
+
+  const eyeSleeping = document.getElementById('eye-sleeping');
+  const eyeSqueeze = document.getElementById('eye-squeeze');
+  const eyeOpen = document.getElementById('eye-open');
+  const eyeBlinkLid = document.getElementById('eye-blink-lid');
+
+  const leafTool = document.getElementById('leaf-tool');
+  const leafVisual = document.getElementById('leaf-visual');
+  const leafInviteHalo = document.getElementById('leaf-invite-halo');
+
+  function el(tag, attrs = {}, parent = null) {
+    const node = document.createElementNS(SVG_NS, tag);
+    for (const [k, v] of Object.entries(attrs)) {
+      node.setAttribute(k, String(v));
+    }
+    if (parent) parent.appendChild(node);
+    return node;
+  }
+
+  function clamp(v, min, max) {
+    return v < min ? min : v > max ? max : v;
+  }
+
+  function lerp(a, b, t) {
+    return a + (b - a) * t;
+  }
+
+  function rand(min, max) {
+    return min + Math.random() * (max - min);
+  }
+
+  function pick(arr) {
+    return arr[(Math.random() * arr.length) | 0];
+  }
+
+  /* =========================================================================
+     WebAudio Synthesizer (All sounds generated procedurally)
+     ========================================================================= */
+  class SoundEngine {
+    constructor() {
+      this.ctx = null;
+      this.noiseBuffer = null;
+      this.inhaleNodes = null;
+      this.lastTickleSoundAt = 0;
+      this.lastTwitchSoundAt = 0;
+      this.pentatonic = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5, 1174.66];
+    }
+
+    unlock() {
+      if (!this.ctx) {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        this.ctx = new AudioCtx();
+        this.createNoiseBuffer();
+      }
+      if (this.ctx.state === 'suspended') {
+        this.ctx.resume();
+      }
+    }
+
+    createNoiseBuffer() {
+      const sr = this.ctx.sampleRate;
+      const len = sr * 2.5;
+      const buf = this.ctx.createBuffer(1, len, sr);
+      const data = buf.getChannelData(0);
+      let b0 = 0, b1 = 0, b2 = 0;
+      for (let i = 0; i < len; i++) {
+        const white = Math.random() * 2 - 1;
+        b0 = 0.99765 * b0 + white * 0.099046;
+        b1 = 0.96300 * b1 + white * 0.2965164;
+        b2 = 0.57000 * b2 + white * 1.0526913;
+        data[i] = (b0 + b1 + b2 + white * 0.1848) * 0.22;
+      }
+      this.noiseBuffer = buf;
+    }
+
+    playTickleBrush(intensity = 0.6) {
+      if (!this.ctx || this.ctx.state !== 'running') return;
+      const now = this.ctx.currentTime;
+      if (now - this.lastTickleSoundAt < 0.085) return;
+      this.lastTickleSoundAt = now;
+
+      // Soft leafy rustle noise
+      const src = this.ctx.createBufferSource();
+      src.buffer = this.noiseBuffer;
+      src.playbackRate.value = rand(1.1, 1.5);
+
+      const filter = this.ctx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.setValueAtTime(rand(2200, 3400), now);
+      filter.Q.value = 2.8;
+
+      const gain = this.ctx.createGain();
+      const vol = clamp(0.05 + intensity * 0.09, 0.04, 0.16);
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.exponentialRampToValueAtTime(vol, now + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+
+      src.connect(filter).connect(gain).connect(this.ctx.destination);
+      src.start(now, rand(0, 1.2), 0.11);
+
+      // Gentle whimsical tickle sparkle note
+      const osc = this.ctx.createOscillator();
+      const og = this.ctx.createGain();
+      osc.type = 'sine';
+      const baseFreq = pick([880, 987.77, 1046.5, 1174.66, 1318.5]);
+      osc.frequency.setValueAtTime(baseFreq, now);
+      osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.14, now + 0.065);
+
+      og.gain.setValueAtTime(0.0008, now);
+      og.gain.exponentialRampToValueAtTime(0.032, now + 0.014);
+      og.gain.exponentialRampToValueAtTime(0.0008, now + 0.075);
+
+      osc.connect(og).connect(this.ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.08);
+    }
+
+    playNoseTwitch() {
+      if (!this.ctx || this.ctx.state !== 'running') return;
+      const now = this.ctx.currentTime;
+      if (now - this.lastTwitchSoundAt < 0.28) return;
+      this.lastTwitchSoundAt = now;
+
+      for (let i = 0; i < 2; i++) {
+        const t = now + i * 0.075;
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        osc.type = 'triangle';
+        const f = i === 0 ? 440 : 560;
+        osc.frequency.setValueAtTime(f, t);
+        osc.frequency.exponentialRampToValueAtTime(f * 1.32, t + 0.055);
+
+        g.gain.setValueAtTime(0.001, t);
+        g.gain.exponentialRampToValueAtTime(0.055, t + 0.012);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.065);
+
+        osc.connect(g).connect(this.ctx.destination);
+        osc.start(t);
+        osc.stop(t + 0.07);
+      }
+    }
+
+    updateInhale(active, ratio) {
+      if (!this.ctx || this.ctx.state !== 'running') return;
+      const now = this.ctx.currentTime;
+
+      if (active) {
+        if (!this.inhaleNodes) {
+          const noise = this.ctx.createBufferSource();
+          noise.buffer = this.noiseBuffer;
+          noise.loop = true;
+
+          const filter = this.ctx.createBiquadFilter();
+          filter.type = 'bandpass';
+          filter.Q.value = 4.2;
+          filter.frequency.setValueAtTime(360, now);
+
+          const noiseGain = this.ctx.createGain();
+          noiseGain.gain.setValueAtTime(0.001, now);
+
+          const osc = this.ctx.createOscillator();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(210, now);
+
+          const osc2 = this.ctx.createOscillator();
+          osc2.type = 'triangle';
+          osc2.frequency.setValueAtTime(315, now);
+
+          const oscGain = this.ctx.createGain();
+          oscGain.gain.setValueAtTime(0.001, now);
+
+          noise.connect(filter).connect(noiseGain).connect(this.ctx.destination);
+          osc.connect(oscGain);
+          osc2.connect(oscGain);
+          oscGain.connect(this.ctx.destination);
+
+          noise.start(now);
+          osc.start(now);
+          osc2.start(now);
+
+          this.inhaleNodes = { noise, filter, noiseGain, osc, osc2, oscGain };
+        }
+
+        const r = clamp(ratio, 0, 1);
+        const targetFilterFreq = 340 + r * 1250;
+        const targetOscFreq = 195 + Math.pow(r, 1.25) * 460;
+        this.inhaleNodes.filter.frequency.setTargetAtTime(targetFilterFreq, now, 0.04);
+        this.inhaleNodes.noiseGain.gain.setTargetAtTime(0.05 + r * 0.13, now, 0.04);
+        this.inhaleNodes.osc.frequency.setTargetAtTime(targetOscFreq, now, 0.04);
+        this.inhaleNodes.osc2.frequency.setTargetAtTime(targetOscFreq * 1.5, now, 0.04);
+        this.inhaleNodes.oscGain.gain.setTargetAtTime(0.02 + r * 0.065, now, 0.04);
+      } else if (this.inhaleNodes) {
+        const nodes = this.inhaleNodes;
+        this.inhaleNodes = null;
+        nodes.noiseGain.gain.setTargetAtTime(0.0001, now, 0.03);
+        nodes.oscGain.gain.setTargetAtTime(0.0001, now, 0.03);
+        setTimeout(() => {
+          try {
+            nodes.noise.stop();
+            nodes.osc.stop();
+            nodes.osc2.stop();
+          } catch (_) {}
+        }, 140);
+      }
+    }
+
+    playBigSneeze() {
+      if (!this.ctx || this.ctx.state !== 'running') return;
+      this.updateInhale(false, 0);
+      const now = this.ctx.currentTime;
+
+      // 1) Cute pre-sneeze high squeak ("Ha-!")
+      const preOsc = this.ctx.createOscillator();
+      const preGain = this.ctx.createGain();
+      preOsc.type = 'sine';
+      preOsc.frequency.setValueAtTime(520, now);
+      preOsc.frequency.exponentialRampToValueAtTime(860, now + 0.07);
+      preGain.gain.setValueAtTime(0.001, now);
+      preGain.gain.exponentialRampToValueAtTime(0.14, now + 0.03);
+      preGain.gain.exponentialRampToValueAtTime(0.001, now + 0.085);
+      preOsc.connect(preGain).connect(this.ctx.destination);
+      preOsc.start(now);
+      preOsc.stop(now + 0.09);
+
+      // 2) Explosive percussive burst ("Kshoo!!")
+      const burstAt = now + 0.075;
+      const boomOsc = this.ctx.createOscillator();
+      const boomGain = this.ctx.createGain();
+      boomOsc.type = 'triangle';
+      boomOsc.frequency.setValueAtTime(240, burstAt);
+      boomOsc.frequency.exponentialRampToValueAtTime(48, burstAt + 0.34);
+      boomGain.gain.setValueAtTime(0.001, burstAt);
+      boomGain.gain.exponentialRampToValueAtTime(0.36, burstAt + 0.015);
+      boomGain.gain.exponentialRampToValueAtTime(0.001, burstAt + 0.38);
+      boomOsc.connect(boomGain).connect(this.ctx.destination);
+      boomOsc.start(burstAt);
+      boomOsc.stop(burstAt + 0.4);
+
+      // 3) Broadband rushing wind gust
+      const windSrc = this.ctx.createBufferSource();
+      windSrc.buffer = this.noiseBuffer;
+      windSrc.playbackRate.setValueAtTime(1.25, burstAt);
+      windSrc.playbackRate.exponentialRampToValueAtTime(0.65, burstAt + 1.15);
+
+      const windFilter = this.ctx.createBiquadFilter();
+      windFilter.type = 'bandpass';
+      windFilter.Q.value = 1.1;
+      windFilter.frequency.setValueAtTime(2400, burstAt);
+      windFilter.frequency.exponentialRampToValueAtTime(380, burstAt + 1.15);
+
+      const windGain = this.ctx.createGain();
+      windGain.gain.setValueAtTime(0.001, burstAt);
+      windGain.gain.exponentialRampToValueAtTime(0.38, burstAt + 0.03);
+      windGain.gain.exponentialRampToValueAtTime(0.14, burstAt + 0.38);
+      windGain.gain.exponentialRampToValueAtTime(0.001, burstAt + 1.2);
+
+      windSrc.connect(windFilter).connect(windGain).connect(this.ctx.destination);
+      windSrc.start(burstAt, 0, 1.25);
+
+      // 4) Magical rainbow sparkle arpeggio
+      const sparkleNotes = [523.25, 659.25, 783.99, 1046.5, 1318.51, 1567.98];
+      sparkleNotes.forEach((freq, idx) => {
+        const t = burstAt + 0.08 + idx * 0.055;
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, t);
+        g.gain.setValueAtTime(0.001, t);
+        g.gain.exponentialRampToValueAtTime(0.055, t + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0008, t + 0.38);
+        osc.connect(g).connect(this.ctx.destination);
+        osc.start(t);
+        osc.stop(t + 0.4);
+      });
+    }
+
+    playFlowerPop(seedIndex = 0) {
+      if (!this.ctx || this.ctx.state !== 'running') return;
+      const now = this.ctx.currentTime;
+      const note = this.pentatonic[seedIndex % this.pentatonic.length] * (Math.random() > 0.7 ? 1.5 : 1);
+
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(note * 0.58, now);
+      osc.frequency.exponentialRampToValueAtTime(note, now + 0.065);
+      osc.frequency.exponentialRampToValueAtTime(note * 0.92, now + 0.16);
+
+      g.gain.setValueAtTime(0.001, now);
+      g.gain.exponentialRampToValueAtTime(0.11, now + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.0008, now + 0.18);
+
+      osc.connect(g).connect(this.ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.2);
+    }
+
+    playBubblePop() {
+      if (!this.ctx || this.ctx.state !== 'running') return;
+      const now = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      const startF = rand(650, 980);
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(startF, now);
+      osc.frequency.exponentialRampToValueAtTime(startF * 1.9, now + 0.055);
+
+      g.gain.setValueAtTime(0.001, now);
+      g.gain.exponentialRampToValueAtTime(0.08, now + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0008, now + 0.065);
+
+      osc.connect(g).connect(this.ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.07);
+    }
+  }
+
+  const sound = new SoundEngine();
+
+  /* =========================================================================
+     Scenery Initialization: Clouds, Meadow Grass, Butterflies
+     ========================================================================= */
+  const clouds = [];
+  function initClouds() {
+    const specs = [
+      { x: 240, y: 155, scale: 1.05, speed: 12 },
+      { x: 690, y: 110, scale: 0.85, speed: 9 },
+      { x: 1120, y: 185, scale: 1.15, speed: 14 },
+      { x: 960, y: 85, scale: 0.65, speed: 7 }
+    ];
+    specs.forEach((s) => {
+      const g = el('g', { opacity: '0.92' }, cloudsLayer);
+      el('ellipse', { cx: 0, cy: 12, rx: 74, ry: 26, fill: '#ffffff' }, g);
+      el('circle', { cx: -32, cy: 2, r: 30, fill: '#ffffff' }, g);
+      el('circle', { cx: 6, cy: -10, r: 38, fill: '#ffffff' }, g);
+      el('circle', { cx: 42, cy: 4, r: 27, fill: '#ffffff' }, g);
+      clouds.push({ ...s, node: g, gustVx: 0 });
+    });
+  }
+
+  function createGrassTuft(x, y, scale, color, parent) {
+    const g = el('g', { transform: `translate(${x.toFixed(1)}, ${y.toFixed(1)}) scale(${scale.toFixed(2)})` }, parent);
+    const inner = el('g', { class: 'meadow-tuft' }, g);
+    inner.style.animationDelay = `${rand(-3.5, 0).toFixed(2)}s`;
+    inner.style.animationDuration = `${rand(2.8, 4.4).toFixed(2)}s`;
+    el('path', {
+      d: 'M -8 0 Q -14 -20 -22 -30 Q -10 -18 -3 0 Z',
+      fill: color
+    }, inner);
+    el('path', {
+      d: 'M -3 0 Q -1 -26 4 -38 Q 4 -20 3 0 Z',
+      fill: color
+    }, inner);
+    el('path', {
+      d: 'M 3 0 Q 12 -20 21 -27 Q 13 -13 8 0 Z',
+      fill: color
+    }, inner);
+  }
+
+  function createStandingPuffball(x, y, scale, parent) {
+    const g = el('g', { transform: `translate(${x}, ${y}) scale(${scale})` }, parent);
+    const inner = el('g', { class: 'bloom-sway' }, g);
+    inner.style.transformOrigin = '0px 0px';
+    inner.style.setProperty('--sway-dur', `${rand(3.0, 4.2).toFixed(2)}s`);
+    el('path', { d: 'M 0 0 Q -4 -26 0 -52', fill: 'none', stroke: '#55ad38', 'stroke-width': 4, 'stroke-linecap': 'round' }, inner);
+    el('circle', { cx: 0, cy: -56, r: 17, fill: '#ffffff', opacity: '0.45' }, inner);
+    el('circle', { cx: 0, cy: -56, r: 12, fill: '#fffef5', opacity: '0.65' }, inner);
+    for (let i = 0; i < 10; i++) {
+      const a = (i / 10) * Math.PI * 2;
+      el('line', {
+        x1: 0,
+        y1: -56,
+        x2: (Math.cos(a) * 15).toFixed(1),
+        y2: (-56 + Math.sin(a) * 15).toFixed(1),
+        stroke: '#ffffff',
+        'stroke-width': 1.6,
+        'stroke-linecap': 'round'
+      }, inner);
+    }
+    el('circle', { cx: 0, cy: -56, r: 4, fill: '#d8ba6c' }, inner);
+  }
+
+  function initGrass() {
+    for (let i = 0; i < 30; i++) {
+      const x = rand(40, 1330);
+      const y = rand(610, 755);
+      const sc = lerp(0.55, 0.95, (y - 610) / 145);
+      createGrassTuft(x, y, sc, pick(['#5cb53e', '#6bc449', '#50a636']), bgGrassLayer);
+    }
+    for (let i = 0; i < 18; i++) {
+      const x = rand(45, 1325);
+      const y = rand(825, 1005);
+      const sc = lerp(0.95, 1.35, (y - 825) / 180);
+      createGrassTuft(x, y, sc, pick(['#47992f', '#57ad3b', '#3f8c29']), fgGrassLayer);
+    }
+    // Cute ambient dandelion puffballs near the meadow so seeds feel natural
+    createStandingPuffball(470, 738, 0.95, bgGrassLayer);
+    createStandingPuffball(615, 795, 1.05, fgGrassLayer);
+    createStandingPuffball(210, 865, 1.12, fgGrassLayer);
+  }
+
+  const butterflies = [];
+  function initButterflies() {
+    const palettes = [
+      { top: '#ffb3d9', bot: '#ff7eb6', dot: '#fff4b8' },
+      { top: '#ffe680', bot: '#ffb84d', dot: '#ffffff' },
+      { top: '#a8e6ff', bot: '#70c4ff', dot: '#fff5cc' }
+    ];
+    palettes.forEach((pal, i) => {
+      const g = el('g', {}, butterfliesLayer);
+      const wingL = el('g', {}, g);
+      const wingR = el('g', {}, g);
+
+      el('ellipse', { cx: -11, cy: -7, rx: 13, ry: 10, transform: 'rotate(-22 -11 -7)', fill: pal.top }, wingL);
+      el('ellipse', { cx: -9, cy: 7, rx: 10, ry: 8, transform: 'rotate(18 -9 7)', fill: pal.bot }, wingL);
+      el('circle', { cx: -12, cy: -7, r: 3.2, fill: pal.dot }, wingL);
+
+      el('ellipse', { cx: 11, cy: -7, rx: 13, ry: 10, transform: 'rotate(22 11 -7)', fill: pal.top }, wingR);
+      el('ellipse', { cx: 9, cy: 7, rx: 10, ry: 8, transform: 'rotate(-18 9 7)', fill: pal.bot }, wingR);
+      el('circle', { cx: 12, cy: -7, r: 3.2, fill: pal.dot }, wingR);
+
+      el('ellipse', { cx: 0, cy: 0, rx: 2.6, ry: 10, fill: '#5c4638' }, g);
+      el('path', { d: 'M -1 -8 Q -6 -16 -9 -15 M 1 -8 Q 6 -16 9 -15', fill: 'none', stroke: '#5c4638', 'stroke-width': 1.5, 'stroke-linecap': 'round' }, g);
+
+      butterflies.push({
+        node: g,
+        wingL,
+        wingR,
+        cx: 220 + i * 380,
+        cy: 310 + (i % 2) * 140,
+        rx: rand(120, 210),
+        ry: rand(55, 95),
+        phase: rand(0, Math.PI * 2),
+        speed: rand(0.45, 0.72),
+        flapPhase: rand(0, 10),
+        gustOffset: 0
+      });
+    });
+  }
+
+  /* =========================================================================
+     Persistent Accumulating Meadow Flowers
+     ========================================================================= */
+  const plantedFlowers = [];
+  const bloomingAnimations = [];
+
+  function insertFlowerSorted(flowerNode, y) {
+    const targetLayer = y < 765 ? flowersBackLayer : flowersFrontLayer;
+    flowerNode.dataset.groundY = y.toFixed(2);
+    const children = targetLayer.children;
+    let inserted = false;
+    for (let i = 0; i < children.length; i++) {
+      const cy = parseFloat(children[i].dataset.groundY || '0');
+      if (y < cy) {
+        targetLayer.insertBefore(flowerNode, children[i]);
+        inserted = true;
+        break;
+      }
+    }
+    if (!inserted) {
+      targetLayer.appendChild(flowerNode);
+    }
+  }
+
+  function buildFlowerGraphic(parent, variant) {
+    // Stem & cute leaves anchored at (0, 0)
+    const stemH = rand(34, 52);
+    const curve = rand(-7, 7);
+    el('path', {
+      d: `M 0 0 Q ${curve.toFixed(1)} ${(-stemH * 0.5).toFixed(1)} 0 ${(-stemH).toFixed(1)}`,
+      fill: 'none',
+      stroke: '#4ca632',
+      'stroke-width': 4.2,
+      'stroke-linecap': 'round'
+    }, parent);
+
+    el('path', {
+      d: 'M -1 -10 C -16 -14, -20 -26, -7 -24 C -2 -22, 0 -15, -1 -10 Z',
+      fill: '#63c244'
+    }, parent);
+    el('path', {
+      d: 'M 1 -14 C 16 -18, 20 -30, 7 -28 C 2 -26, 0 -19, 1 -14 Z',
+      fill: '#58b53a'
+    }, parent);
+
+    const head = el('g', { transform: `translate(0, ${(-stemH).toFixed(1)})` }, parent);
+
+    if (variant === 0) {
+      // Fluffy Golden Dandelion Flower
+      const outerCount = 12;
+      for (let i = 0; i < outerCount; i++) {
+        const deg = (i * 360) / outerCount;
+        el('ellipse', {
+          cx: 0,
+          cy: -11,
+          rx: 4.5,
+          ry: 12,
+          fill: '#ffc928',
+          transform: `rotate(${deg})`
+        }, head);
+      }
+      const innerCount = 10;
+      for (let i = 0; i < innerCount; i++) {
+        const deg = (i * 360) / innerCount + 18;
+        el('ellipse', {
+          cx: 0,
+          cy: -7.5,
+          rx: 3.8,
+          ry: 9,
+          fill: '#ffe047',
+          transform: `rotate(${deg})`
+        }, head);
+      }
+      el('circle', { cx: 0, cy: 0, r: 7.5, fill: '#ffb300' }, head);
+      el('circle', { cx: -2, cy: -2, r: 3.2, fill: '#fff176' }, head);
+    } else if (variant === 1) {
+      // Cheerful White Daisy
+      for (let i = 0; i < 8; i++) {
+        const deg = i * 45;
+        el('ellipse', {
+          cx: 0,
+          cy: -11,
+          rx: 5.5,
+          ry: 11.5,
+          fill: '#ffffff',
+          transform: `rotate(${deg})`
+        }, head);
+      }
+      el('circle', { cx: 0, cy: 0, r: 7.5, fill: '#ffca28' }, head);
+      el('circle', { cx: -2, cy: -2, r: 2.5, fill: '#fff59d' }, head);
+    } else if (variant === 2) {
+      // Pastel Pink Sakura / Cosmos Blossom
+      const petalColor = pick(['#ff94b8', '#ffa6c9', '#ff85a2']);
+      for (let i = 0; i < 6; i++) {
+        const deg = i * 60;
+        el('ellipse', {
+          cx: 0,
+          cy: -10,
+          rx: 6.5,
+          ry: 11,
+          fill: petalColor,
+          transform: `rotate(${deg})`
+        }, head);
+      }
+      el('circle', { cx: 0, cy: 0, r: 6.5, fill: '#ffe066' }, head);
+    } else if (variant === 3) {
+      // Sky-Blue / Lavender Periwinkle Flower
+      const col = pick(['#85ccff', '#b59eff', '#7ce0d3']);
+      for (let i = 0; i < 5; i++) {
+        const deg = i * 72;
+        el('circle', {
+          cx: (Math.cos((deg * Math.PI) / 180) * 9).toFixed(1),
+          cy: (Math.sin((deg * Math.PI) / 180) * 9).toFixed(1),
+          r: 7.8,
+          fill: col
+        }, head);
+      }
+      el('circle', { cx: 0, cy: 0, r: 6, fill: '#fff3a1' }, head);
+    } else {
+      // Cute Coral-Orange Tulip Cup
+      el('path', {
+        d: 'M -13 -4 C -15 -20, -6 -24, -5 -12 C -3 -24, 3 -24, 5 -12 C 6 -24, 15 -20, 13 -4 C 11 8, -11 8, -13 -4 Z',
+        fill: pick(['#ff8c69', '#ffa94d', '#ff7096'])
+      }, head);
+    }
+  }
+
+  function spawnPersistentFlower(x, y, seedIndex = 0) {
+    const depthScale = lerp(0.68, 1.24, clamp((y - 620) / 365, 0, 1)) * rand(0.9, 1.12);
+    const outer = el('g', {
+      transform: `translate(${x.toFixed(1)}, ${y.toFixed(1)}) scale(0.01)`
+    });
+
+    const swayWrap = el('g', { class: 'bloom-sway' }, outer);
+    swayWrap.style.transformOrigin = '0px 0px';
+    swayWrap.style.setProperty('--sway-dur', `${rand(2.7, 4.3).toFixed(2)}s`);
+    swayWrap.style.setProperty('--sway-delay', `${rand(-3.5, 0).toFixed(2)}s`);
+
+    // Weight toward golden dandelions & sunny wildflowers
+    const variantPool = [0, 0, 1, 2, 3, 4];
+    buildFlowerGraphic(swayWrap, pick(variantPool));
+
+    insertFlowerSorted(outer, y);
+    plantedFlowers.push({ node: outer, x, y, scale: depthScale });
+
+    bloomingAnimations.push({
+      node: outer,
+      x,
+      y,
+      targetScale: depthScale,
+      age: 0,
+      duration: 0.62
+    });
+
+    // Cute tiny petal burst sparkle at bloom spot
+    for (let i = 0; i < 4; i++) {
+      const ang = (i / 4) * Math.PI * 2 + rand(-0.3, 0.3);
+      spawnSparkle(x + Math.cos(ang) * 10, y - 24 + Math.sin(ang) * 10, '#fff7a8', 0.7);
+    }
+
+    sound.playFlowerPop(seedIndex);
+  }
+
+  /* =========================================================================
+     Dynamic Particles: Smoke Rings, Inhale Air, Seeds, Petals, Bubbles, Sparkles
+     ========================================================================= */
+  const smokeRings = [];
+  const inhaleStreams = [];
+  const seeds = [];
+  const petals = [];
+  const bubbles = [];
+  const sparkles = [];
+
+  function spawnSmokeRing() {
+    // Nose world position while sleeping is roughly (575, 566)
+    const x = 572 + rand(-8, 6);
+    const y = 564 + rand(-5, 5);
+    const ring = el('circle', {
+      cx: 0,
+      cy: 0,
+      r: 7,
+      fill: 'none',
+      stroke: '#ffffff',
+      'stroke-width': 3.5,
+      opacity: '0.68'
+    }, smokeRingsLayer);
+
+    smokeRings.push({
+      node: ring,
+      x,
+      y,
+      vx: rand(-26, -14),
+      vy: rand(-42, -28),
+      age: 0,
+      life: rand(2.3, 3.1),
+      wobble: rand(0, Math.PI * 2)
+    });
+  }
+
+  function spawnInhaleAirParticle() {
+    const angle = rand(-0.65, 0.65);
+    const dist = rand(120, 230);
+    const targetX = 595;
+    const targetY = 588;
+    const startX = targetX - Math.cos(angle) * dist;
+    const startY = targetY + Math.sin(angle) * dist;
+
+    const line = el('path', {
+      d: 'M -18 0 Q -9 -4 0 0',
+      fill: 'none',
+      stroke: '#ffffff',
+      'stroke-width': 3.5,
+      'stroke-linecap': 'round',
+      opacity: '0.75'
+    }, inhaleStreamsLayer);
+
+    inhaleStreams.push({
+      node: line,
+      startX,
+      startY,
+      targetX,
+      targetY,
+      angle: (angle * 180) / Math.PI,
+      age: 0,
+      life: 0.34
+    });
+  }
+
+  function spawnSparkle(x, y, color = '#fff68f', scale = 1) {
+    const g = el('g', {}, sparklesLayer);
+    el('path', {
+      d: 'M 0 -11 Q 2 -2 11 0 Q 2 2 0 11 Q -2 2 -11 0 Q -2 -2 0 -11 Z',
+      fill: color
+    }, g);
+    sparkles.push({
+      node: g,
+      x,
+      y,
+      vx: rand(-45, 45),
+      vy: rand(-70, -15),
+      scale,
+      age: 0,
+      life: rand(0.45, 0.75)
+    });
+  }
+
+  function chooseMeadowLandingSpot(index, total) {
+    // Spread seeds evenly across the whole meadow while avoiding center under dragon torso
+    const sliceMin = 65 + (index / total) * 1180;
+    const sliceMax = 65 + ((index + 1) / total) * 1180;
+    let gx = clamp(rand(sliceMin, sliceMax), 65, 1300);
+    let gy = rand(635, 985);
+
+    // Keep flowers from hiding completely beneath the center of dragon's body shadow (785..1125, 725..805)
+    if (gx > 770 && gx < 1145 && gy > 710 && gy < 825) {
+      gy = Math.random() < 0.42 ? rand(635, 705) : rand(835, 985);
+    }
+    return { gx, gy };
+  }
+
+  function launchSneezeBurst() {
+    const originX = 568;
+    const originY = 588;
+
+    // 1) Rainbow Bubbles (28 bubbles filling the whole screen!)
+    for (let i = 0; i < 28; i++) {
+      const r = rand(18, 46);
+      const g = el('g', {}, bubblesLayer);
+      el('circle', {
+        cx: 0,
+        cy: 0,
+        r: r.toFixed(1),
+        fill: 'url(#bubbleGrad)',
+        stroke: '#ffffff',
+        'stroke-width': 2,
+        'stroke-opacity': '0.85'
+      }, g);
+      el('ellipse', {
+        cx: (-r * 0.34).toFixed(1),
+        cy: (-r * 0.34).toFixed(1),
+        rx: (r * 0.24).toFixed(1),
+        ry: (r * 0.13).toFixed(1),
+        transform: `rotate(-38 ${(-r * 0.34).toFixed(1)} ${(-r * 0.34).toFixed(1)})`,
+        fill: '#ffffff',
+        opacity: '0.9'
+      }, g);
+      el('circle', {
+        cx: (r * 0.32).toFixed(1),
+        cy: (r * 0.35).toFixed(1),
+        r: (r * 0.09).toFixed(1),
+        fill: '#ffffff',
+        opacity: '0.65'
+      }, g);
+
+      const speed = rand(280, 920);
+      const angle = rand(-0.85, 0.65) + Math.PI; // Fly leftward & upward/outward across whole viewport
+      const vx = Math.cos(angle) * speed + rand(-80, 380);
+      const vy = Math.sin(angle) * speed - rand(40, 260);
+
+      bubbles.push({
+        node: g,
+        x: originX + rand(-15, 15),
+        y: originY + rand(-18, 18),
+        r,
+        vx,
+        vy,
+        wobblePhase: rand(0, Math.PI * 2),
+        wobbleFreq: rand(2.0, 4.2),
+        age: 0,
+        life: rand(3.6, 6.2)
+      });
+    }
+
+    // 2) Colorful Swirling Flower Petals (48 petals across entire screen)
+    const petalColors = ['#ff9ebb', '#ffd966', '#ffb3e6', '#a3e4ff', '#ff9f80', '#c9b3ff', '#fff099'];
+    for (let i = 0; i < 48; i++) {
+      const col = pick(petalColors);
+      const p = el('path', {
+        d: 'M 0 -12 C 9 -10, 11 4, 0 13 C -11 4, -9 -10, 0 -12 Z',
+        fill: col,
+        opacity: '0.94'
+      }, petalsLayer);
+
+      const speed = rand(340, 1080);
+      const spreadAngle = Math.PI + rand(-0.95, 0.8);
+      petals.push({
+        node: p,
+        x: originX + rand(-12, 12),
+        y: originY + rand(-14, 14),
+        vx: Math.cos(spreadAngle) * speed + rand(-60, 440),
+        vy: Math.sin(spreadAngle) * speed - rand(30, 240),
+        rot: rand(0, 360),
+        vRot: rand(-340, 340),
+        swayPhase: rand(0, Math.PI * 2),
+        scale: rand(0.75, 1.35),
+        age: 0,
+        life: rand(3.2, 5.2)
+      });
+    }
+
+    // 3) Fluffy Dandelion Seeds that Float Down & Bloom Into Permanent Flowers!
+    const seedCount = 13;
+    for (let i = 0; i < seedCount; i++) {
+      const { gx, gy } = chooseMeadowLandingSpot(i, seedCount);
+      const g = el('g', {}, seedsLayer);
+
+      // Parachute pappus rays
+      el('line', { x1: 0, y1: 12, x2: 0, y2: -8, stroke: '#e6d3a3', 'stroke-width': 1.8 }, g);
+      for (let r = -3; r <= 3; r++) {
+        const rx = r * 4.2;
+        const ry = -11 - (3 - Math.abs(r)) * 1.8;
+        el('line', {
+          x1: 0,
+          y1: -5,
+          x2: rx.toFixed(1),
+          y2: ry.toFixed(1),
+          stroke: '#ffffff',
+          'stroke-width': 1.6,
+          'stroke-linecap': 'round'
+        }, g);
+      }
+      el('circle', { cx: 0, cy: -12, r: 9, fill: '#ffffff', opacity: '0.35' }, g);
+      // Tiny brown dandelion achene seed at bottom
+      el('ellipse', { cx: 0, cy: 13, rx: 2.4, ry: 4.5, fill: '#a67b44' }, g);
+
+      const peakX = lerp(originX, gx, 0.55) + rand(-110, 90);
+      const peakY = Math.min(originY, gy) - rand(170, 360);
+
+      seeds.push({
+        node: g,
+        x0: originX,
+        y0: originY,
+        cx: peakX,
+        cy: peakY,
+        gx,
+        gy,
+        seedIndex: i,
+        swayPhase: rand(0, Math.PI * 2),
+        age: 0,
+        flightDur: rand(1.85, 3.35)
+      });
+    }
+
+    // Trigger meadow wind gust CSS animation
+    document.body.classList.remove('wind-gust');
+    void document.body.offsetWidth;
+    document.body.classList.add('wind-gust');
+    setTimeout(() => {
+      document.body.classList.remove('wind-gust');
+    }, 1400);
+
+    // Push clouds and butterflies gently with the breeze
+    clouds.forEach((c) => {
+      c.gustVx = -rand(70, 130);
+    });
+    butterflies.forEach((b) => {
+      b.gustOffset = -rand(90, 160);
+    });
+  }
+
+  /* =========================================================================
+     Game State & Dragon Interaction Logic
+     ========================================================================= */
+  const STATE_SLEEP = 0;
+  const STATE_TWITCH = 1;
+  const STATE_INHALE = 2;
+  const STATE_SNEEZE = 3;
+  const STATE_RECOVER = 4;
+
+  const game = {
+    state: STATE_SLEEP,
+    tickle: 0,           // 0.0 -> 1.0
+    stateTimer: 0,
+    totalTime: 0,
+    smokeTimer: 0.8,
+    blinkTimer: 3.5,
+    isBlinking: false,
+    blinkProgress: 0,
+    twitchPulse: 0,
+    inhaleParticleTimer: 0
+  };
+
+  const leaf = {
+    restX: 530,
+    restY: 595,
+    x: 530,
+    y: 595,
+    prevTipX: 566,
+    prevTipY: 557,
+    angle: 0,
+    dragging: false,
+    pointerId: null,
+    targetX: 530,
+    targetY: 595,
+    tickleWiggle: 0
+  };
+
+  function clientToSvg(clientX, clientY) {
+    const pt = stage.createSVGPoint();
+    pt.x = clientX;
+    pt.y = clientY;
+    const ctm = stage.getScreenCTM();
+    if (!ctm) return { x: 530, y: 595 };
+    const loc = pt.matrixTransform(ctm.inverse());
+    return {
+      x: clamp(loc.x, 30, 1336),
+      y: clamp(loc.y, 30, 994)
+    };
+  }
+
+  function tryTapBubbleOrFlower(svgX, svgY) {
+    // Check floating bubbles first for fun tactile popping
+    for (let i = bubbles.length - 1; i >= 0; i--) {
+      const b = bubbles[i];
+      const dx = svgX - b.x;
+      const dy = svgY - b.y;
+      if (dx * dx + dy * dy <= (b.r + 18) * (b.r + 18)) {
+        popBubbleAt(i);
+        return true;
+      }
+    }
+    return false;
+  }
+
+  function popBubbleAt(index) {
+    const b = bubbles[index];
+    if (!b) return;
+    for (let k = 0; k < 5; k++) {
+      const a = (k / 5) * Math.PI * 2;
+      spawnSparkle(b.x + Math.cos(a) * b.r * 0.7, b.y + Math.sin(a) * b.r * 0.7, '#ffffff', 0.65);
+    }
+    b.node.remove();
+    bubbles.splice(index, 1);
+    sound.playBubblePop();
+  }
+
+  stage.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    sound.unlock();
+    const pos = clientToSvg(e.clientX, e.clientY);
+
+    if (!leaf.dragging && tryTapBubbleOrFlower(pos.x, pos.y)) {
+      return;
+    }
+
+    if (leaf.dragging) return;
+
+    // Super forgiving grab for a 5-year-old: touching anywhere picks up & guides the leaf
+    // with a comfortable finger offset so her hand doesn't hide the tickling tip!
+    leaf.dragging = true;
+    leaf.pointerId = e.pointerId;
+    document.body.classList.add('dragging');
+    try {
+      stage.setPointerCapture(e.pointerId);
+    } catch (_) {}
+
+    leaf.targetX = clamp(pos.x + 22, 45, 1320);
+    leaf.targetY = clamp(pos.y - 18, 55, 985);
+  }, { passive: false });
+
+  stage.addEventListener('pointermove', (e) => {
+    if (!leaf.dragging || e.pointerId !== leaf.pointerId) return;
+    e.preventDefault();
+    const pos = clientToSvg(e.clientX, e.clientY);
+    leaf.targetX = clamp(pos.x + 22, 45, 1320);
+    leaf.targetY = clamp(pos.y - 18, 55, 985);
+  }, { passive: false });
+
+  function releaseLeaf(e) {
+    if (!leaf.dragging) return;
+    if (e && e.pointerId !== undefined && e.pointerId !== leaf.pointerId) return;
+    leaf.dragging = false;
+    leaf.pointerId = null;
+    document.body.classList.remove('dragging');
+  }
+
+  stage.addEventListener('pointerup', releaseLeaf);
+  stage.addEventListener('pointercancel', releaseLeaf);
+
+  /* =========================================================================
+     Current Dragon Nose World Coordinates (adjusts slightly when head tilts)
+     ========================================================================= */
+  function getDragonNoseCenter() {
+    let headDeg = 0;
+    if (game.state === STATE_INHALE) {
+      const inf = clamp((game.tickle - 0.48) / 0.52, 0, 1);
+      headDeg = inf * 16;
+    }
+    const rad = (headDeg * Math.PI) / 180;
+    // Snout local center relative to head-pivot (790, 588) is (-200, -18)
+    const lx = -200;
+    const ly = -18;
+    return {
+      x: 790 + lx * Math.cos(rad) - ly * Math.sin(rad),
+      y: 588 + lx * Math.sin(rad) + ly * Math.cos(rad)
+    };
+  }
+
+  /* =========================================================================
+     Main Animation & Simulation Loop
+     ========================================================================= */
+  let lastTime = performance.now();
+
+  function update(dt) {
+    game.totalTime += dt;
+    const t = game.totalTime;
+
+    /* --- 1. Leaf Position & Tickle Detection --- */
+    if (leaf.dragging) {
+      leaf.x = lerp(leaf.x, leaf.targetX, clamp(dt * 22, 0, 1));
+      leaf.y = lerp(leaf.y, leaf.targetY, clamp(dt * 22, 0, 1));
+      leafInviteHalo.setAttribute('opacity', '0');
+    } else {
+      const bobX = leaf.restX + Math.sin(t * 2.5) * 14;
+      const bobY = leaf.restY + Math.cos(t * 3.1) * 10;
+      leaf.x = lerp(leaf.x, bobX, clamp(dt * 6, 0, 1));
+      leaf.y = lerp(leaf.y, bobY, clamp(dt * 6, 0, 1));
+
+      const showHalo = (game.state === STATE_SLEEP || game.state === STATE_TWITCH) ? '1' : '0';
+      leafInviteHalo.setAttribute('opacity', showHalo);
+      leafInviteHalo.setAttribute('transform', `translate(${leaf.x.toFixed(1)}, ${leaf.y.toFixed(1)})`);
+    }
+
+    // Plume tip is offset (+36, -38) from leaf handle center
+    const tipX = leaf.x + 36;
+    const tipY = leaf.y - 38;
+    const tipMoveDist = Math.hypot(tipX - leaf.prevTipX, tipY - leaf.prevTipY);
+    const tipSpeed = tipMoveDist / Math.max(dt, 0.001);
+    leaf.prevTipX = tipX;
+    leaf.prevTipY = tipY;
+
+    const nose = getDragonNoseCenter();
+    const distToNose = Math.hypot(tipX - nose.x, tipY - nose.y);
+    const touchingNose = leaf.dragging && distToNose < 138;
+
+    let activelyTickling = false;
+    if (touchingNose && (game.state === STATE_SLEEP || game.state === STATE_TWITCH || game.state === STATE_INHALE)) {
+      // Moving the leaf across the nose (or holding & gently trembling near nose) advances tickle!
+      const speedFactor = clamp(tipSpeed / 240, 0.16, 1.35);
+      if (tipSpeed > 18) {
+        activelyTickling = true;
+        game.tickle = clamp(game.tickle + dt * (0.19 + speedFactor * 0.17), 0, 1.02);
+        leaf.tickleWiggle = Math.min(1, leaf.tickleWiggle + dt * 10);
+        sound.playTickleBrush(speedFactor);
+
+        if (Math.random() < dt * 14) {
+          spawnSparkle(
+            nose.x + rand(-34, 28),
+            nose.y + rand(-28, 24),
+            pick(['#fff59d', '#ffb3d9', '#b5f5ec', '#ffffff']),
+            rand(0.55, 0.95)
+          );
+        }
+      } else {
+        // Holding right on the nose still gives a tiny tickle so imprecise little hands succeed easily
+        activelyTickling = true;
+        game.tickle = clamp(game.tickle + dt * 0.065, 0, 1.02);
+      }
+    } else {
+      leaf.tickleWiggle = Math.max(0, leaf.tickleWiggle - dt * 5);
+      if (game.state === STATE_SLEEP || game.state === STATE_TWITCH || game.state === STATE_INHALE) {
+        game.tickle = Math.max(0, game.tickle - dt * 0.065);
+      }
+    }
+
+    const idleTilt = Math.sin(t * 3.4) * 9;
+    const dragTilt = clamp((tipX - leaf.x) * 0.2, -18, 18) + Math.sin(t * 24) * 10 * leaf.tickleWiggle;
+    const leafScale = leaf.dragging ? 1.12 : 1.0 + Math.sin(t * 3.0) * 0.04;
+    leafTool.setAttribute('transform', `translate(${leaf.x.toFixed(1)}, ${leaf.y.toFixed(1)})`);
+    leafVisual.setAttribute('transform', `rotate(${(leaf.dragging ? dragTilt : idleTilt).toFixed(1)}) scale(${leafScale.toFixed(3)})`);
+
+    /* --- 2. State Machine Transitions (Stage 1 -> Stage 2 -> Stage 3 -> Sleep) --- */
+    if (game.state !== STATE_SNEEZE && game.state !== STATE_RECOVER) {
+      if (game.tickle >= 1.0) {
+        game.state = STATE_SNEEZE;
+        game.stateTimer = 0;
+        game.tickle = 0;
+        sound.playBigSneeze();
+        launchSneezeBurst();
+      } else if (game.tickle >= 0.48) {
+        game.state = STATE_INHALE;
+      } else if (game.tickle >= 0.14) {
+        game.state = STATE_TWITCH;
+      } else {
+        game.state = STATE_SLEEP;
+      }
+    } else if (game.state === STATE_SNEEZE) {
+      game.stateTimer += dt;
+      if (game.stateTimer >= 0.95) {
+        game.state = STATE_RECOVER;
+        game.stateTimer = 0;
+      }
+    } else if (game.state === STATE_RECOVER) {
+      game.stateTimer += dt;
+      if (game.stateTimer >= 2.2) {
+        game.state = STATE_SLEEP;
+        game.stateTimer = 0;
+      }
+    }
+
+    /* --- 3. Dragon Animations & Audio Hooks per Stage --- */
+    // Continuous tail sway
+    const tailSpeed = game.state === STATE_TWITCH ? 5.5 : game.state === STATE_INHALE ? 7.5 : 1.85;
+    const tailAmp = game.state === STATE_SNEEZE ? 22 : 10;
+    const tailAngle = Math.sin(t * tailSpeed) * tailAmp;
+    dragonTail.setAttribute('transform', `translate(1135, 725) rotate(${tailAngle.toFixed(2)})`);
+
+    // Continuous ear-fin flutter
+    const earAngle = Math.sin(t * 2.4) * 5 + (game.state === STATE_TWITCH ? Math.sin(t * 26) * 8 : 0);
+    dragonEarFin.setAttribute('transform', `translate(46, -68) rotate(${earAngle.toFixed(2)})`);
+
+    // Sleepy blink timer during idle
+    game.blinkTimer -= dt;
+    if (game.blinkTimer <= 0 && game.state === STATE_SLEEP) {
+      game.isBlinking = true;
+      game.blinkProgress = 0;
+      game.blinkTimer = rand(4.5, 8.5);
+    }
+    if (game.isBlinking) {
+      game.blinkProgress += dt / 0.85;
+      if (game.blinkProgress >= 1) {
+        game.isBlinking = false;
+      }
+    }
+
+    // Default facial & body parameters
+    let torsoScaleX = 1;
+    let torsoScaleY = 1;
+    let headRot = 0;
+    let headTx = 0;
+    let headTy = 0;
+    let snoutRot = 0;
+    let snoutTx = 0;
+    let snoutTy = 0;
+    let nostrilScale = 1;
+    let wingAngle = Math.sin(t * 2.1) * 4;
+    let cheekPuffOpacity = 0;
+    let blushOpacity = 0.72;
+
+    // Reset eye & mouth visibility
+    eyeSleeping.setAttribute('opacity', '1');
+    eyeSqueeze.setAttribute('opacity', '0');
+    eyeOpen.setAttribute('opacity', '0');
+    mouthSleep.setAttribute('opacity', '1');
+    mouthTooth.setAttribute('opacity', '1');
+    mouthInhale.setAttribute('opacity', '0');
+    mouthSneeze.setAttribute('opacity', '0');
+    dragonBrow.setAttribute('d', 'M -26 -34 Q 0 -46 24 -30');
+
+    if (game.state === STATE_SLEEP) {
+      sound.updateInhale(false, 0);
+
+      // Gentle sleeping breath
+      const breath = Math.sin(t * 1.75);
+      torsoScaleX = 1 + breath * 0.026;
+      torsoScaleY = 1 - breath * 0.032;
+      headTy = breath * 4.5;
+      headRot = breath * 1.6;
+      nostrilScale = 1 + breath * 0.12;
+
+      // Sleepy half-open drowsy blink
+      if (game.isBlinking) {
+        const openAmt = Math.sin(game.blinkProgress * Math.PI);
+        if (openAmt > 0.25) {
+          eyeSleeping.setAttribute('opacity', '0');
+          eyeOpen.setAttribute('opacity', '1');
+          const lidDrop = lerp(-24, 6, 1 - openAmt * 0.75);
+          eyeBlinkLid.setAttribute('d', `M -25 -28 L 25 -28 L 25 ${lidDrop.toFixed(1)} Q 0 ${(lidDrop + 8).toFixed(1)} -25 ${lidDrop.toFixed(1)} Z`);
+        }
+      }
+
+      // Periodic smoke rings from nostrils while exhaling
+      game.smokeTimer -= dt;
+      if (game.smokeTimer <= 0) {
+        spawnSmokeRing();
+        game.smokeTimer = rand(2.1, 3.3);
+      }
+    } else if (game.state === STATE_TWITCH) {
+      // STAGE 1: Nose twitches spasmodically!
+      sound.updateInhale(false, 0);
+      const stage1Ratio = clamp((game.tickle - 0.14) / 0.34, 0, 1);
+
+      game.twitchPulse += dt * (22 + stage1Ratio * 14);
+      const twitchWave = Math.sin(game.twitchPulse) * Math.pow(Math.abs(Math.cos(game.twitchPulse * 0.5)), 0.5);
+
+      snoutRot = twitchWave * (7 + stage1Ratio * 8);
+      snoutTx = Math.cos(game.twitchPulse * 1.3) * 4.5;
+      snoutTy = twitchWave * -6.5;
+      nostrilScale = 1.15 + Math.abs(twitchWave) * 0.38;
+
+      const breath = Math.sin(t * 3.8);
+      torsoScaleX = 1.02 + breath * 0.03;
+      torsoScaleY = 1.02 - breath * 0.03;
+      headRot = twitchWave * 2.5;
+      wingAngle = Math.sin(t * 9) * 8;
+      blushOpacity = 0.92;
+
+      // Cute tickled squeezed eye & raised wiggly brow
+      eyeSleeping.setAttribute('opacity', '0');
+      eyeSqueeze.setAttribute('opacity', '1');
+      const browLift = -48 - Math.abs(twitchWave) * 8;
+      dragonBrow.setAttribute('d', `M -26 -36 Q 0 ${browLift.toFixed(1)} 24 -32`);
+
+      if (activelyTickling && Math.abs(twitchWave) > 0.85) {
+        sound.playNoseTwitch();
+      }
+    } else if (game.state === STATE_INHALE) {
+      // STAGE 2: Deep inhale, whole body swells up like a big round balloon & rising pitch!
+      const inf = clamp((game.tickle - 0.48) / 0.52, 0, 1);
+      sound.updateInhale(activelyTickling || inf > 0.05, inf);
+
+      const quiver = Math.sin(t * (22 + inf * 25)) * (0.012 + inf * 0.02);
+      torsoScaleX = 1.05 + inf * 0.40 + quiver;
+      torsoScaleY = 1.05 + inf * 0.45 - quiver;
+
+      // Head tilts back in anticipation
+      headRot = inf * 17 + Math.sin(t * 28) * inf * 2.2;
+      headTx = inf * 18;
+      headTy = -inf * 22;
+
+      snoutRot = Math.sin(t * 32) * 5;
+      nostrilScale = 1.35 + inf * 0.45;
+      wingAngle = 12 + inf * 26 + Math.sin(t * 18) * 6;
+      cheekPuffOpacity = clamp(inf * 1.15, 0, 0.95);
+      blushOpacity = 1;
+
+      // Open wide gasping eye -> tight pre-sneeze squeeze right near peak!
+      eyeSleeping.setAttribute('opacity', '0');
+      if (inf < 0.76) {
+        eyeOpen.setAttribute('opacity', '1');
+        eyeBlinkLid.setAttribute('d', 'M -25 -28 L 25 -28 L 25 -26 Q 0 -25 -25 -26 Z');
+      } else {
+        eyeSqueeze.setAttribute('opacity', '1');
+      }
+      dragonBrow.setAttribute('d', `M -24 ${(-40 - inf * 12).toFixed(1)} Q 2 ${(-54 - inf * 14).toFixed(1)} 26 ${(-34 - inf * 8).toFixed(1)}`);
+
+      // Mouth switches to inhaling "O"
+      mouthSleep.setAttribute('opacity', '0');
+      mouthTooth.setAttribute('opacity', '0');
+      mouthInhale.setAttribute('opacity', '1');
+      mouthInhale.setAttribute('rx', (10 + inf * 8).toFixed(1));
+      mouthInhale.setAttribute('ry', (13 + inf * 11).toFixed(1));
+
+      // Spawn air streams rushing into dragon's mouth
+      game.inhaleParticleTimer -= dt;
+      if (game.inhaleParticleTimer <= 0) {
+        spawnInhaleAirParticle();
+        game.inhaleParticleTimer = lerp(0.14, 0.055, inf);
+      }
+    } else if (game.state === STATE_SNEEZE) {
+      // STAGE 3: Big Sneeze! Rapid deflation & joyful forward thrust
+      sound.updateInhale(false, 0);
+      const p = clamp(game.stateTimer / 0.95, 0, 1);
+      const snap = p < 0.16 ? p / 0.16 : Math.max(0, 1 - (p - 0.16) / 0.84);
+      const deflate = Math.max(0, 1 - p * 2.4);
+
+      torsoScaleX = 1 + deflate * 0.35 - snap * 0.08;
+      torsoScaleY = 1 + deflate * 0.38 + snap * 0.06;
+
+      headRot = -20 * snap;
+      headTx = -42 * snap;
+      headTy = 22 * snap;
+      wingAngle = -18 + snap * 44;
+      nostrilScale = 1.4;
+      blushOpacity = 1;
+
+      eyeSleeping.setAttribute('opacity', '0');
+      eyeSqueeze.setAttribute('opacity', '1');
+
+      mouthSleep.setAttribute('opacity', '0');
+      mouthTooth.setAttribute('opacity', '0');
+      mouthSneeze.setAttribute('opacity', '1');
+    } else if (game.state === STATE_RECOVER) {
+      // Happy relieved sigh & settling back to sleep
+      sound.updateInhale(false, 0);
+      const p = clamp(game.stateTimer / 2.2, 0, 1);
+      const settle = Math.sin(p * Math.PI);
+
+      torsoScaleX = 1 + Math.sin(t * 2.5) * 0.025;
+      torsoScaleY = 1 - Math.sin(t * 2.5) * 0.025;
+      headTy = -settle * 8;
+      headRot = settle * 3;
+      wingAngle = Math.sin(t * 3) * 6;
+
+      if (p < 0.65) {
+        eyeSleeping.setAttribute('opacity', '0');
+        eyeOpen.setAttribute('opacity', '1');
+        const closeAmt = clamp((p - 0.3) / 0.35, 0, 1);
+        const lidY = lerp(-24, 24, closeAmt);
+        eyeBlinkLid.setAttribute('d', `M -25 -28 L 25 -28 L 25 ${lidY.toFixed(1)} Q 0 ${(lidY + 8).toFixed(1)} -25 ${lidY.toFixed(1)} Z`);
+      }
+    }
+
+    // Apply dragon SVG transforms
+    dragonTorso.setAttribute('transform', `scale(${torsoScaleX.toFixed(3)}, ${torsoScaleY.toFixed(3)})`);
+    dragonShadow.setAttribute('rx', (295 * lerp(1, torsoScaleX, 0.7)).toFixed(1));
+    dragonShadow.setAttribute('ry', (54 * lerp(1, torsoScaleY, 0.5)).toFixed(1));
+
+    dragonHead.setAttribute(
+      'transform',
+      `translate(${headTx.toFixed(1)}, ${headTy.toFixed(1)}) rotate(${headRot.toFixed(2)})`
+    );
+    dragonSnout.setAttribute(
+      'transform',
+      `translate(${snoutTx.toFixed(1)}, ${snoutTy.toFixed(1)}) rotate(${snoutRot.toFixed(2)})`
+    );
+    nostrilNear.setAttribute('transform', `rotate(-10) scale(${nostrilScale.toFixed(2)})`);
+    nostrilFar.setAttribute('transform', `rotate(-12) scale(${nostrilScale.toFixed(2)})`);
+
+    dragonWingFront.setAttribute('transform', `translate(952, 540) rotate(${wingAngle.toFixed(2)})`);
+    dragonWingBack.setAttribute('transform', `translate(888, 520) rotate(${(wingAngle * 0.8).toFixed(2)})`);
+    inhaleCheekPuff.setAttribute('opacity', cheekPuffOpacity.toFixed(2));
+    dragonBlush.setAttribute('opacity', blushOpacity.toFixed(2));
+
+    /* --- 4. Update Ambient Clouds & Butterflies (continues endlessly >30s idle) --- */
+    clouds.forEach((c) => {
+      c.gustVx = lerp(c.gustVx, 0, clamp(dt * 1.8, 0, 1));
+      c.x += (c.speed + c.gustVx) * dt;
+      if (c.x > 1520) c.x = -160;
+      if (c.x < -170) c.x = 1510;
+      c.node.setAttribute('transform', `translate(${c.x.toFixed(1)}, ${c.y.toFixed(1)}) scale(${c.scale})`);
+    });
+
+    butterflies.forEach((b) => {
+      b.phase += dt * b.speed;
+      b.flapPhase += dt * 19;
+      b.gustOffset = lerp(b.gustOffset, 0, clamp(dt * 1.4, 0, 1));
+
+      const bx = b.cx + Math.cos(b.phase) * b.rx + Math.sin(b.phase * 0.5) * 65 + b.gustOffset;
+      const by = b.cy + Math.sin(b.phase * 1.7) * b.ry;
+      const tilt = Math.cos(b.phase * 1.7) * 14;
+      const wingScale = 0.32 + Math.abs(Math.sin(b.flapPhase)) * 0.68;
+
+      b.node.setAttribute('transform', `translate(${bx.toFixed(1)}, ${by.toFixed(1)}) rotate(${tilt.toFixed(1)})`);
+      b.wingL.setAttribute('transform', `scale(${wingScale.toFixed(2)}, 1)`);
+      b.wingR.setAttribute('transform', `scale(${wingScale.toFixed(2)}, 1)`);
+    });
+
+    /* --- 5. Update Particles & Blooming Dandelion Seeds --- */
+    // Sleep smoke rings
+    for (let i = smokeRings.length - 1; i >= 0; i--) {
+      const s = smokeRings[i];
+      s.age += dt;
+      if (s.age >= s.life) {
+        s.node.remove();
+        smokeRings.splice(i, 1);
+        continue;
+      }
+      const p = s.age / s.life;
+      s.x += s.vx * dt + Math.sin(t * 2.5 + s.wobble) * 14 * dt;
+      s.y += s.vy * dt;
+      const radius = lerp(7, 30, p);
+      const op = (1 - p) * 0.68;
+      s.node.setAttribute('cx', s.x.toFixed(1));
+      s.node.setAttribute('cy', s.y.toFixed(1));
+      s.node.setAttribute('r', radius.toFixed(1));
+      s.node.setAttribute('opacity', op.toFixed(2));
+    }
+
+    // Inhale air lines
+    for (let i = inhaleStreams.length - 1; i >= 0; i--) {
+      const a = inhaleStreams[i];
+      a.age += dt;
+      if (a.age >= a.life) {
+        a.node.remove();
+        inhaleStreams.splice(i, 1);
+        continue;
+      }
+      const p = a.age / a.life;
+      const ease = p * p;
+      const x = lerp(a.startX, a.targetX, ease);
+      const y = lerp(a.startY, a.targetY, ease);
+      a.node.setAttribute('transform', `translate(${x.toFixed(1)}, ${y.toFixed(1)}) rotate(${a.angle.toFixed(1)}) scale(${(1.2 - p * 0.5).toFixed(2)})`);
+      a.node.setAttribute('opacity', (Math.sin(p * Math.PI) * 0.85).toFixed(2));
+    }
+
+    // Tickle & bloom sparkles
+    for (let i = sparkles.length - 1; i >= 0; i--) {
+      const sp = sparkles[i];
+      sp.age += dt;
+      if (sp.age >= sp.life) {
+        sp.node.remove();
+        sparkles.splice(i, 1);
+        continue;
+      }
+      const p = sp.age / sp.life;
+      sp.x += sp.vx * dt;
+      sp.y += sp.vy * dt;
+      const sc = sp.scale * Math.sin(p * Math.PI);
+      sp.node.setAttribute('transform', `translate(${sp.x.toFixed(1)}, ${sp.y.toFixed(1)}) scale(${sc.toFixed(2)}) rotate(${(p * 90).toFixed(1)})`);
+    }
+
+    // Rainbow bubbles
+    for (let i = bubbles.length - 1; i >= 0; i--) {
+      const b = bubbles[i];
+      b.age += dt;
+      if (b.age >= b.life || b.x < -90 || b.x > 1460 || b.y < -90) {
+        if (b.age >= b.life && b.x > 0 && b.x < 1366 && b.y > 0 && b.y < 1024) {
+          spawnSparkle(b.x, b.y, '#ffffff', 0.55);
+        }
+        b.node.remove();
+        bubbles.splice(i, 1);
+        continue;
+      }
+      b.vx *= Math.pow(0.28, dt);
+      b.vy = lerp(b.vy, -48, clamp(dt * 1.9, 0, 1));
+      b.x += b.vx * dt + Math.sin(t * b.wobbleFreq + b.wobblePhase) * 32 * dt;
+      b.y += b.vy * dt;
+      const wobbleScaleX = 1 + Math.sin(t * 5 + b.wobblePhase) * 0.05;
+      const wobbleScaleY = 1 - Math.sin(t * 5 + b.wobblePhase) * 0.05;
+      b.node.setAttribute('transform', `translate(${b.x.toFixed(1)}, ${b.y.toFixed(1)}) scale(${wobbleScaleX.toFixed(3)}, ${wobbleScaleY.toFixed(3)})`);
+    }
+
+    // Swirling flower petals
+    for (let i = petals.length - 1; i >= 0; i--) {
+      const pt = petals[i];
+      pt.age += dt;
+      if (pt.age >= pt.life || pt.y > 1060 || pt.x < -100) {
+        pt.node.remove();
+        petals.splice(i, 1);
+        continue;
+      }
+      const p = pt.age / pt.life;
+      pt.vx *= Math.pow(0.32, dt);
+      pt.vy = lerp(pt.vy, 75, clamp(dt * 1.6, 0, 1));
+      pt.x += (pt.vx + Math.sin(t * 3.5 + pt.swayPhase) * 55) * dt;
+      pt.y += pt.vy * dt;
+      pt.rot += pt.vRot * dt;
+      const fade = p > 0.78 ? (1 - p) / 0.22 : 1;
+      pt.node.setAttribute('transform', `translate(${pt.x.toFixed(1)}, ${pt.y.toFixed(1)}) rotate(${pt.rot.toFixed(1)}) scale(${pt.scale.toFixed(2)})`);
+      pt.node.setAttribute('opacity', (fade * 0.94).toFixed(2));
+    }
+
+    // Dandelion seeds flying along quadratic arc + gentle parachute sway -> landing & blooming!
+    for (let i = seeds.length - 1; i >= 0; i--) {
+      const sd = seeds[i];
+      sd.age += dt;
+      const u = clamp(sd.age / sd.flightDur, 0, 1);
+      // Fast burst out, gentle parachute float down
+      const ease = 1 - Math.pow(1 - u, 2.15);
+
+      const inv = 1 - ease;
+      const bx = inv * inv * sd.x0 + 2 * inv * ease * sd.cx + ease * ease * sd.gx;
+      const by = inv * inv * sd.y0 + 2 * inv * ease * sd.cy + ease * ease * sd.gy;
+      const sway = Math.sin(t * 4.2 + sd.swayPhase) * 18 * Math.sin(u * Math.PI);
+      const tilt = Math.cos(t * 4.2 + sd.swayPhase) * 20;
+
+      sd.node.setAttribute('transform', `translate(${(bx + sway).toFixed(1)}, ${by.toFixed(1)}) rotate(${tilt.toFixed(1)})`);
+
+      if (u >= 1) {
+        sd.node.remove();
+        seeds.splice(i, 1);
+        spawnPersistentFlower(sd.gx, sd.gy, sd.seedIndex);
+      }
+    }
+
+    // Elastic spring pop-in animation for newly bloomed flowers
+    for (let i = bloomingAnimations.length - 1; i >= 0; i--) {
+      const bl = bloomingAnimations[i];
+      bl.age += dt;
+      const p = clamp(bl.age / bl.duration, 0, 1);
+      // Damped spring overshoot curve
+      const spring = 1 - Math.exp(-6.5 * p) * Math.cos(11 * p);
+      const sc = Math.max(0.01, bl.targetScale * spring);
+      bl.node.setAttribute('transform', `translate(${bl.x.toFixed(1)}, ${bl.y.toFixed(1)}) scale(${sc.toFixed(3)})`);
+      if (p >= 1) {
+        bl.node.setAttribute('transform', `translate(${bl.x.toFixed(1)}, ${bl.y.toFixed(1)}) scale(${bl.targetScale.toFixed(3)})`);
+        bloomingAnimations.splice(i, 1);
+      }
+    }
+  }
+
+  function frame(now) {
+    const dt = Math.min((now - lastTime) / 1000, 0.05);
+    lastTime = now;
+    update(dt);
+    requestAnimationFrame(frame);
+  }
+
+  // Prevent iOS Safari pinch-zoom / double-tap zoom gestures
+  document.addEventListener('gesturestart', (e) => e.preventDefault(), { passive: false });
+  document.addEventListener('gesturechange', (e) => e.preventDefault(), { passive: false });
+  document.addEventListener('contextmenu', (e) => e.preventDefault());
+
+  initClouds();
+  initGrass();
+  initButterflies();
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
